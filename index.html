@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>From Send to Reply — what happens inside a ChatGPT-style app</title>
+    <meta
+      name="description"
+      content="A layered, plain-language explainer of what happens from typing a message in a ChatGPT-style app until the reply appears."
+    />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to the explanation</a>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#top">
+          <img class="brand-mark" src="favicon.svg" alt="" width="32" height="32" />
+          From Send to Reply
+        </a>
+        <div class="header-actions">
+          <button class="btn" type="button" id="expand-all">Open every layer</button>
+          <button class="btn" type="button" id="collapse-all">Keep it high-level</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <p class="eyebrow">An interactive map</p>
+        <h1>What happens after you type a message?</h1>
+        <p class="lede">
+          A ChatGPT-style app looks like a conversation. Underneath, your words take a trip:
+          out of the browser, across the internet, through a guarded front door, into a
+          briefing packet, then into a model that writes the reply one small piece at a time.
+          Stay with the one-line takeaways, or open any layer for more.
+        </p>
+
+        <div class="hero-grid">
+          <form class="composer-card" id="composer">
+            <label class="composer-label" for="message">Try a message</label>
+            <p class="hint" id="composer-help">
+              This page does not call a live model. It uses your text to show the journey.
+            </p>
+            <div class="presets" role="group" aria-label="Example messages">
+              <button class="preset" type="button" data-preset="bridge">
+                Civil engineering
+              </button>
+              <button class="preset" type="button" data-preset="bond">Finance</button>
+              <button class="preset" type="button" data-preset="token">Everyday</button>
+            </div>
+            <textarea
+              id="message"
+              name="message"
+              maxlength="400"
+              aria-describedby="composer-help composer-meta"
+              placeholder="Ask something you might actually send…"
+            >Why does a suspension bridge sag in the middle?</textarea>
+            <p class="composer-meta" id="composer-meta">
+              <span id="char-count">0</span> characters · still only on this page
+            </p>
+            <div class="composer-row">
+              <button class="btn btn-primary" type="submit">Send and follow the trip</button>
+            </div>
+          </form>
+
+          <aside class="panel" aria-live="polite">
+            <p class="widget-label">The conversation you would see</p>
+            <p class="fine-print" id="journey-status">Ready. Send a message to follow the trip without leaving this conversation.</p>
+            <div class="chat-log" id="chat-log">
+              <p class="hint">Send a message to watch a reply appear the way these apps usually show it: a short wait, then text that arrives in pieces.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <div class="layout">
+        <nav class="rail" aria-label="Journey layers">
+          <h2>The trip, in order</h2>
+          <ol>
+            <li><a href="#layer-browser"><span class="n">01</span> Browser and typing</a></li>
+            <li><a href="#layer-internet"><span class="n">02</span> Across the internet</a></li>
+            <li><a href="#layer-servers"><span class="n">03</span> Reaching the servers</a></li>
+            <li><a href="#layer-context"><span class="n">04</span> Prompts and context</a></li>
+            <li><a href="#layer-tokens"><span class="n">05</span> Tokenization</a></li>
+            <li><a href="#layer-model"><span class="n">06</span> Inside the model</a></li>
+            <li><a href="#layer-inference"><span class="n">07</span> Inference</a></li>
+            <li><a href="#layer-stream"><span class="n">08</span> Streaming the reply</a></li>
+          </ol>
+        </nav>
+
+        <div class="layers">
+          <details class="layer" id="layer-browser" open>
+            <summary>
+              <span class="layer-num" aria-hidden="true">01</span>
+              <span>
+                <h2>The browser and typing</h2>
+                <p class="takeaway">Until you press Send, the model has not seen a single letter.</p>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="layer-body">
+              <p>
+                The chat box is ordinary software running on your phone or computer. Each
+                keystroke updates the text on your screen. The blinking cursor, spellcheck,
+                and the Send button all happen locally. You can edit, delete, or walk away,
+                and no language model is involved yet.
+              </p>
+              <p>
+                The app may keep a draft, remember that you are signed in, and hold the
+                earlier turns of this conversation. Those earlier turns matter later. The
+                model itself does not keep a private memory of the chat the way a person does.
+              </p>
+              <div class="widget">
+                <p class="widget-label">What stays local while you type</p>
+                <p class="hint">Edit the message above. This box only mirrors it. Nothing has been sent.</p>
+                <p id="local-draft" class="fine-print"></p>
+              </div>
+              <details class="deeper">
+                <summary>More technical detail</summary>
+                <div class="deeper-body">
+                  <p>
+                    Pressing Send usually runs a submit handler. A well-built client locks
+                    the box so a second click cannot send the same message twice, and it
+                    rejects an empty message before any network call. The client may gather
+                    recent conversation turns into a structured list of messages, each with a
+                    role such as user or assistant. Images or files are often uploaded first
+                    and then referred to by a link, rather than stuffed into the text itself.
+                  </p>
+                  <p>
+                    Checks in the browser are conveniences. The service repeats them, because
+                    anything that runs on your device can be altered.
+                  </p>
+                </div>
+              </details>
+            </div>
+          </details>
+
+          <details class="layer" id="layer-internet">
+            <summary>
+              <span class="layer-num" aria-hidden="true">02</span>
+              <span>
+                <h2>Sending the request over the internet</h2>
+                <p class="takeaway">Send wraps your message in a sealed, addressed request and hands it to the network.</p>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="layer-body">
+              <p>
+                The app looks up the service’s address, the way a phone looks up a contact.
+                It then opens a secure connection. HTTPS is the seal: someone watching the
+                path can tell that a connection exists, but they cannot read the message or
+                quietly rewrite it.
+              </p>
+              <p>
+                The request is split into packets, like a long letter divided into numbered
+                envelopes. Those packets can take slightly different roads and are put back
+                in order at the far end. Your home or office network, your internet provider,
+                and a chain of other networks all take part. None of them is “the AI.”
+              </p>
+              <div class="widget">
+                <p class="widget-label">A simplified trip across the network</p>
+                <p class="hint">This is a teaching sketch, not a live trace of your connection.</p>
+                <ol class="steps" id="network-steps">
+                  <li>Look up the service address</li>
+                  <li>Open a secure connection</li>
+                  <li>Send the sealed request as packets</li>
+                  <li>Reach a nearby front door of the service</li>
+                </ol>
+                <button class="btn" type="button" id="play-network">Play these four hops</button>
+              </div>
+              <details class="deeper">
+                <summary>More technical detail</summary>
+                <div class="deeper-body">
+                  <p>
+                    The lookup is DNS. The connection is usually TCP, or QUIC if the app uses
+                    HTTP/3. TLS 1.2 or 1.3 encrypts the bytes. A brand-new connection pays for
+                    a handshake; a reused connection skips much of that cost, which is one
+                    reason a chat app can feel quicker on the second message.
+                  </p>
+                  <p>
+                    Large services often advertise the same address from many cities. Your
+                    packets land at a nearby edge location first. That nearby machine is
+                    usually not the hall of GPUs that will run the model. It is a closer
+                    door that can absorb traffic and start the security checks.
+                  </p>
+                </div>
+              </details>
+            </div>
+          </details>
+
+          <details class="layer" id="layer-servers">
+            <summary>
+              <span class="layer-num" aria-hidden="true">03</span>
+              <span>
+                <h2>Reaching the servers</h2>
+                <p class="takeaway">Before any model runs, the service checks who you are, whether the request is allowed, and where it should go.</p>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="layer-body">
+              <p>
+                Think of a busy office tower. The lobby checks badges, turns away floods of
+                visitors, and sends each person to the right floor. A ChatGPT-style service
+                does the same with requests. It confirms the account or key, applies usage
+                limits, and chooses which model and which cluster should handle the work.
+              </p>
+              <p>
+                If something fails here, you may see “please try again” or “you have reached
+                a limit,” even though the model never started. That is useful to know: not
+                every chat error is a failure of intelligence. Many are failures of the front
+                door.
+              </p>
+              <div class="widget">
+                <p class="widget-label">Front-door checklist</p>
+                <ul class="steps">
+                  <li>Is this a real, signed-in user or a valid key?</li>
+                  <li>Is this account allowed to use this model right now?</li>
+                  <li>Is the request well formed, and within size limits?</li>
+                  <li>Which model version and which machines should take it?</li>
+                  <li>Is there room in the queue, or must it wait?</li>
+                </ul>
+              </div>
+              <details class="deeper">
+                <summary>More technical detail</summary>
+                <div class="deeper-body">
+                  <p>
+                    The nearby edge often ends the encrypted connection, filters obvious
+                    attacks, and applies coarse rate limits. An API gateway then does the
+                    finer work: authentication, authorization, per-account quotas, billing
+                    checks, and schema validation. Some products also screen the incoming
+                    text for policy problems before the model sees it.
+                  </p>
+                  <p>
+                    A public model name is often an alias. The gateway resolves that alias
+                    to a specific version and a fleet of machines. Only after those checks
+                    is the request admitted to the inference queue. The model still has not
+                    read the prompt.
+                  </p>
+                </div>
+              </details>
+            </div>
+          </details>
+
+          <details class="layer" id="layer-context">
+            <summary>
+              <span class="layer-num" aria-hidden="true">04</span>
+              <span>
+                <h2>System prompts and conversation context</h2>
+                <p class="takeaway">The model does not see only your latest sentence. It sees a briefing packet.</p>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="layer-body">
+              <p>
+                Before the model writes anything, the service builds a working document.
+                That document usually includes standing instructions, the conversation so
+                far, and your new message. Standing instructions are often called a system
+                prompt: be helpful, follow safety rules, speak in this product’s voice, use
+                tools only in a certain way.
+              </p>
+              <p>
+                If a product offers memory, it may add a few relevant notes, such as “this
+                person prefers short answers.” Those notes are still just more text in the
+                packet. If a detail is missing from the packet, it is missing from the
+                model’s view of this turn.
+              </p>
+              <div class="widget">
+                <p class="widget-label">A teaching version of the packet</p>
+                <p class="hint">This is a simplified sketch of roles, not a real vendor prompt.</p>
+                <ul class="packet-list" id="packet-view"></ul>
+              </div>
+              <details class="deeper">
+                <summary>More technical detail</summary>
+                <div class="deeper-body">
+                  <p>
+                    Chat models were trained on a flat script with role markers, not on a
+                    JSON list. The serving system applies a chat template that turns the
+                    message list into the exact script the model expects. The wrong template
+                    can make a capable model quietly worse, without producing an obvious
+                    error.
+                  </p>
+                  <p>
+                    Every model has a context window: a maximum amount of text it can take
+                    in at once. If a conversation grows past that limit, the service must
+                    drop, trim, or summarize older turns, or refuse the request. That is why
+                    a very long chat can lose an early detail even though the app still
+                    shows it on screen.
+                  </p>
+                </div>
+              </details>
+            </div>
+          </details>
+
+          <details class="layer" id="layer-tokens">
+            <summary>
+              <span class="layer-num" aria-hidden="true">05</span>
+              <span>
+                <h2>Tokenization</h2>
+                <p class="takeaway">The model never reads letters. It reads numbered pieces of text called tokens.</p>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="layer-body">
+              <p>
+                People see words. The model sees a sequence of integers. A tokenizer is the
+                clerk that cuts text into pieces and looks up each piece in a fixed
+                vocabulary. Common short words may stay whole. Longer or rarer words are
+                often split. Punctuation usually becomes its own piece. A space can travel
+                with a word.
+              </p>
+              <p>
+                Token counts are not word counts. That matters because context limits,
+                speed, and many prices are counted in tokens. The official split happens on
+                the service’s machines, with the tokenizer that belongs to that model.
+              </p>
+              <div class="widget">
+                <p class="widget-label">Approximate tokens for your message</p>
+                <p class="hint">
+                  This demo uses a simple teaching splitter. A real model tokenizer has its
+                  own vocabulary and will cut text differently.
+                </p>
+                <p id="token-count" class="fine-print"></p>
+                <ul class="token-list" id="token-view"></ul>
+              </div>
+              <details class="deeper">
+                <summary>More technical detail</summary>
+                <div class="deeper-body">
+                  <p>
+                    Many current chat models use a method called byte-pair encoding: start
+                    from small units and merge frequent neighbors until the vocabulary is
+                    full, often tens or hundreds of thousands of entries. Other families use
+                    related schemes. In every case, the tokenizer and the model are a pair.
+                    The wrong tokenizer produces integers the model never learned to read.
+                  </p>
+                  <p>
+                    Tokenization usually runs on ordinary processors, not on the GPUs. After
+                    the split, the system also records each token’s position, because “dog
+                    bites man” and “man bites dog” must not look the same.
+                  </p>
+                </div>
+              </details>
+            </div>
+          </details>
+
+          <details class="layer" id="layer-model">
+            <summary>
+              <span class="layer-num" aria-hidden="true">06</span>
+              <span>
+                <h2>Inside the model</h2>
+                <p class="takeaway">The model is a huge pattern machine that turns tokens into a ranked guess about what should come next.</p>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="layer-body">
+              <p>
+                Each token ID is looked up in a table and becomes a long list of numbers.
+                That list is an embedding: a numerical sketch of the token. Similar uses of
+                language tend to land near each other in this number space, which is why a
+                model can treat related ideas as related even when the wording changes.
+              </p>
+              <p>
+                The sequence then passes through many layers. In each layer, a step called
+                attention lets tokens look at earlier tokens and decide what matters for the
+                current guess. After the last layer, the model produces a score for every
+                token in its vocabulary. The highest scores are the most likely next pieces.
+              </p>
+              <div class="widget">
+                <p class="widget-label">A toy next-piece guess</p>
+                <p class="hint">
+                  After reading “Why does a suspension bridge”, a model might rank several
+                  continuations. These bars are illustrative, not measured from a live model.
+                </p>
+                <ul class="prob-list" id="prob-view"></ul>
+              </div>
+              <details class="deeper">
+                <summary>More technical detail</summary>
+                <div class="deeper-body">
+                  <p>
+                    Most ChatGPT-style systems use a transformer. Attention compares a
+                    query from the current token with keys from earlier tokens, then mixes
+                    the matching values. Order is injected with positional information, so
+                    the same words in a different sequence produce a different result.
+                  </p>
+                  <p>
+                    The “knowledge” is stored in weights: billions of adjustable numbers
+                    learned during training. A chat turn does not retrain those weights. It
+                    only uses them. Training is the long process that set the numbers.
+                    Inference, the next layer, is the short process that uses them.
+                  </p>
+                </div>
+              </details>
+            </div>
+          </details>
+
+          <details class="layer" id="layer-inference">
+            <summary>
+              <span class="layer-num" aria-hidden="true">07</span>
+              <span>
+                <h2>Inference</h2>
+                <p class="takeaway">The model first reads the whole briefing, then writes the reply one token at a time.</p>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="layer-body">
+              <p>
+                Running the trained model is called inference. It has two beats. First the
+                system reads the entire prompt in one large pass. That reading step is often
+                called prefill. Then it writes: pick a next token, add it to the text, and
+                repeat. That writing step is often called decode.
+              </p>
+              <p>
+                The model does not retrieve a stored paragraph that already answers you. It
+                predicts a continuation that fits the pattern of the briefing. A setting
+                such as temperature changes how adventurous the pick is. A special stop
+                token, a length limit, or a stop phrase tells the loop when to end.
+              </p>
+              <div class="widget">
+                <p class="widget-label">Prefill, then decode</p>
+                <div class="meter" aria-hidden="true"><span id="infer-meter"></span></div>
+                <p id="infer-status" class="fine-print">Idle. Send a message or play the two beats.</p>
+                <button class="btn" type="button" id="play-infer">Play prefill and decode</button>
+              </div>
+              <details class="deeper">
+                <summary>More technical detail</summary>
+                <div class="deeper-body">
+                  <p>
+                    During prefill, the model computes and stores key and value vectors for
+                    the prompt. That store is the KV cache. During decode, each new token
+                    can reuse the cache instead of rereading the whole prompt from scratch.
+                    Prefill is usually limited by raw calculation. Decode is often limited
+                    by how quickly the machine can read the growing cache.
+                  </p>
+                  <p>
+                    Serving systems batch many users together so expensive hardware stays
+                    busy. They may also reuse a cache when a new request shares a long
+                    unchanged prefix, such as the same system prompt. If the model needs a
+                    tool, it can emit a structured request, wait for the tool result, and
+                    then continue writing.
+                  </p>
+                </div>
+              </details>
+            </div>
+          </details>
+
+          <details class="layer" id="layer-stream">
+            <summary>
+              <span class="layer-num" aria-hidden="true">08</span>
+              <span>
+                <h2>How the reply streams back</h2>
+                <p class="takeaway">The reply appears gradually because the service sends pieces as soon as they exist.</p>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="layer-body">
+              <p>
+                Each new token is an integer. The service turns integers back into text,
+                then sends small chunks toward your device instead of waiting for the whole
+                answer. The browser or app appends each chunk and redraws the message. That
+                is why the reply looks as if it is being typed.
+              </p>
+              <p>
+                The first words usually take longer than the later ones. The system must
+                finish the front-door checks and the prompt reading before it can write.
+                After that, new pieces arrive in a steadier rhythm. When the stream ends,
+                the app stores the finished reply as the next turn of the conversation.
+              </p>
+              <div class="widget">
+                <p class="widget-label">Why the wait feels uneven</p>
+                <ul class="steps">
+                  <li>Time to first text: network, queue, prompt reading, first token</li>
+                  <li>Then: a repeating loop of “pick a token, send a chunk, draw it”</li>
+                  <li>If a tool is used, the visible stream may pause, then resume</li>
+                </ul>
+                <button class="btn" type="button" id="replay-stream">Replay the streamed reply</button>
+              </div>
+              <details class="deeper">
+                <summary>More technical detail</summary>
+                <div class="deeper-body">
+                  <p>
+                    Public chat APIs commonly stream with server-sent events over HTTP: a
+                    one-way sequence of small messages on the same connection. Some internal
+                    systems use other streaming protocols. The client must treat early text
+                    as provisional until the stream finishes cleanly.
+                  </p>
+                  <p>
+                    Turning tokens back into text has a subtle edge: one character can span
+                    more than one token, especially for emoji or some non-English scripts.
+                    Careful servers hold incomplete bytes until the character is whole. The
+                    app may then parse Markdown, code, or tables while the text is still
+                    arriving, which is harder than formatting a finished document.
+                  </p>
+                </div>
+              </details>
+            </div>
+          </details>
+
+          <section class="check" aria-labelledby="check-heading">
+            <h2 id="check-heading">Check yourself</h2>
+            <p class="hint">Open a question after you have tried an answer in your head.</p>
+            <div class="check-grid">
+              <article class="check-card">
+                <h3>Does the model watch you type?</h3>
+                <details class="deeper">
+                  <summary>Show the answer</summary>
+                  <div class="deeper-body">
+                    <p>No. Typing stays on your device until you send. The model sees a briefing packet only after the request arrives and is prepared.</p>
+                  </div>
+                </details>
+              </article>
+              <article class="check-card">
+                <h3>Why can a long chat forget an early detail?</h3>
+                <details class="deeper">
+                  <summary>Show the answer</summary>
+                  <div class="deeper-body">
+                    <p>The model only sees what fits in the current briefing. If the conversation exceeds the context window, older turns may be trimmed or summarized even if the app still displays them.</p>
+                  </div>
+                </details>
+              </article>
+              <article class="check-card">
+                <h3>Why does the first sentence take longer than the rest?</h3>
+                <details class="deeper">
+                  <summary>Show the answer</summary>
+                  <div class="deeper-body">
+                    <p>The service must receive the request, prepare the prompt, and read it before it can write. After the first piece, later pieces reuse that reading and can stream out more quickly.</p>
+                  </div>
+                </details>
+              </article>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        This is an original teaching site. It describes a typical ChatGPT-style path, not
+        the unpublished internals of any one company. Token splits, probabilities, and the
+        streamed reply are illustrations. For further reading, see public writeups from
+        Cisco, ByteByteGo, Trackr.Live, howaiworks.dev, and Wes Kennedy’s inference notes.
+      </p>
+    </footer>
+
+    <script src="js/app.js"></script>
+  </body>
+</html>
