@@ -228,6 +228,9 @@
       if (current) link.setAttribute("aria-current", "true");
       else link.removeAttribute("aria-current");
     });
+  }
+
+  function setPathMeter(id) {
     pathMeter.forEach((item) => {
       item.classList.toggle("is-on", item.dataset.station === id);
     });
@@ -295,6 +298,7 @@
     const advance = () => {
       if (step >= ids.length) {
         setActiveStation(ids[ids.length - 1]);
+        setPathMeter(ids[ids.length - 1]);
         journeyStatus.textContent = "The reply is streaming back into the conversation.";
         streamReply(text);
         return;
@@ -302,6 +306,7 @@
       const station = stations[step];
       const title = station.querySelector("h2")?.textContent || `Station ${step + 1}`;
       setActiveStation(station.id);
+      setPathMeter(station.id);
       journeyStatus.textContent = `Now on the path: ${title}`;
       step += 1;
       journeyTimer = window.setTimeout(advance, reduceMotion ? 0 : 520);
