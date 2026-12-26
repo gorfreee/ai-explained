@@ -16,13 +16,36 @@
       "In a live app, the model would now write an answer to your message. This page is a teaching demo, so the reply is a stand-in. The trip itself is the lesson: your text was packed, split into tokens, read, and then written back in pieces.",
   };
 
-  const PROBS = [
-    ["sag", 34],
-    ["hang", 22],
-    ["curve", 16],
-    ["need", 11],
-    ["other", 17],
-  ];
+  const GUESSES = {
+    bridge: [
+      ["sag", 34],
+      ["hang", 22],
+      ["curve", 16],
+      ["need", 11],
+      ["other", 17],
+    ],
+    bond: [
+      ["return", 31],
+      ["rate", 24],
+      ["price", 18],
+      ["risk", 12],
+      ["other", 15],
+    ],
+    token: [
+      ["piece", 29],
+      ["word", 23],
+      ["number", 19],
+      ["letter", 13],
+      ["other", 16],
+    ],
+    custom: [
+      ["answer", 28],
+      ["explain", 22],
+      ["because", 18],
+      ["maybe", 14],
+      ["other", 18],
+    ],
+  };
 
   const messageEl = document.getElementById("message");
   const charCount = document.getElementById("char-count");
@@ -33,8 +56,12 @@
   const chatLog = document.getElementById("chat-log");
   const journeyStatus = document.getElementById("journey-status");
   const composer = document.getElementById("composer");
-  const layers = [...document.querySelectorAll(".layer")];
-  const railLinks = [...document.querySelectorAll(".rail a")];
+  const stations = [...document.querySelectorAll(".station")];
+  const indexLinks = [...document.querySelectorAll(".index a")];
+  const pathMeter = [...document.querySelectorAll("#path-meter li")];
+  const attentionSvg = document.getElementById("attention-svg");
+  const guessNote = document.getElementById("guess-note");
+  const probView = document.getElementById("prob-view");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let streamTimer = 0;
@@ -60,6 +87,93 @@
     return tokens;
   }
 
+  function fakeId(token, index) {
+    let hash = 17 + index * 13;
+    for (const char of token) hash = (hash * 33 + char.charCodeAt(0)) % 48000;
+    return 1000 + hash;
+  }
+
+  function guessKey(text) {
+    const match = Object.entries(PRESETS).find(([, preset]) => preset === text);
+    return match ? match[0] : "custom";
+  }
+
+  function renderGuesses(text) {
+    const key = guessKey(text);
+    const rows = GUESSES[key];
+    guessNote.textContent =
+      key === "bridge"
+        ? "After reading the start of this bridge question, a model might rank several continuations. These bars are illustrations, not measurements from a live model."
+        : key === "bond"
+          ? "After reading the start of this finance question, a model might rank several continuations. These bars are illustrations, not measurements from a live model."
+          : key === "token"
+            ? "After reading the start of this beginner question, a model might rank several continuations. These bars are illustrations, not measurements from a live model."
+            : "After reading your message, a model might rank several continuations. These bars are illustrations, not measurements from a live model.";
+    probView.replaceChildren(
+      ...rows.map(([word, value]) => {
+        const item = document.createElement("li");
+        const name = document.createElement("span");
+        name.textContent = word;
+        const track = document.createElement("span");
+        track.className = "guess-track";
+        const fill = document.createElement("span");
+        fill.className = "guess-fill";
+        fill.style.width = `${value}%`;
+        track.append(fill);
+        const pct = document.createElement("span");
+        pct.textContent = `${value}%`;
+        item.append(name, track, pct);
+        return item;
+      })
+    );
+  }
+
+  function renderAttention(tokens) {
+    const shown = tokens.length <= 10 ? tokens : [...tokens.slice(0, 5), "…", ...tokens.slice(-4)];
+    const width = Math.max(320, shown.length * 70);
+    const height = 132;
+    const xs = shown.map((_, index) => 28 + index * ((width - 56) / Math.max(shown.length - 1, 1)));
+    const y = 88;
+    const ns = "http://www.w3.org/2000/svg";
+    attentionSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    attentionSvg.setAttribute("width", String(width));
+    attentionSvg.setAttribute("height", String(height));
+    attentionSvg.replaceChildren();
+
+    for (let i = 1; i < shown.length; i += 1) {
+      const lookBack = Math.max(0, i - 1 - (i % 3));
+      const path = document.createElementNS(ns, "path");
+      const midX = (xs[i] + xs[lookBack]) / 2;
+      const lift = 28 + ((i * 11) % 36);
+      path.setAttribute("d", `M ${xs[i]} ${y - 16} Q ${midX} ${y - 16 - lift} ${xs[lookBack]} ${y - 16}`);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", i === shown.length - 1 ? "#c81e14" : "#0d5c63");
+      path.setAttribute("stroke-width", i === shown.length - 1 ? "2.2" : "1.3");
+      path.setAttribute("opacity", i === shown.length - 1 ? "1" : "0.55");
+      attentionSvg.append(path);
+    }
+
+    shown.forEach((token, index) => {
+      const label = document.createElementNS(ns, "text");
+      label.setAttribute("x", String(xs[index]));
+      label.setAttribute("y", String(y + 18));
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("font-family", "IBM Plex Mono, monospace");
+      label.setAttribute("font-size", "13");
+      label.setAttribute("fill", "#121417");
+      label.textContent = token.length > 10 ? `${token.slice(0, 9)}…` : token;
+      attentionSvg.append(label);
+
+      const tick = document.createElementNS(ns, "rect");
+      tick.setAttribute("x", String(xs[index] - 10));
+      tick.setAttribute("y", String(y - 22));
+      tick.setAttribute("width", "20");
+      tick.setAttribute("height", "8");
+      tick.setAttribute("fill", index === shown.length - 1 ? "#c81e14" : "#121417");
+      attentionSvg.append(tick);
+    });
+  }
+
   function renderLiveViews() {
     const text = messageEl.value;
     charCount.textContent = String(text.length);
@@ -72,10 +186,9 @@
     tokenView.replaceChildren(
       ...tokens.map((token, index) => {
         const item = document.createElement("li");
-        item.className = "token";
-        item.append(document.createTextNode(token + " "));
+        item.append(document.createTextNode(token));
         const id = document.createElement("span");
-        id.textContent = `#${index + 1}`;
+        id.textContent = `#${fakeId(token, index)}`;
         item.append(id);
         return item;
       })
@@ -90,21 +203,17 @@
     packetView.replaceChildren(
       ...packet.map(([role, content]) => {
         const item = document.createElement("li");
-        item.className = "packet";
         const roleEl = document.createElement("span");
         roleEl.textContent = role;
-        item.append(roleEl, document.createTextNode(` ${content}`));
+        const body = document.createElement("span");
+        body.textContent = content;
+        item.append(roleEl, body);
         return item;
       })
     );
-  }
 
-  function escapeHtml(value) {
-    return value
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;");
+    renderAttention(tokens);
+    renderGuesses(currentMessage());
   }
 
   function replyFor(text) {
@@ -112,12 +221,15 @@
     return match ? REPLIES[match[0]] : REPLIES.custom;
   }
 
-  function setActiveLayer(id) {
-    layers.forEach((layer) => layer.classList.toggle("is-active", layer.id === id));
-    railLinks.forEach((link) => {
+  function setActiveStation(id) {
+    stations.forEach((station) => station.classList.toggle("is-active", station.id === id));
+    indexLinks.forEach((link) => {
       const current = link.getAttribute("href") === `#${id}`;
       if (current) link.setAttribute("aria-current", "true");
       else link.removeAttribute("aria-current");
+    });
+    pathMeter.forEach((item) => {
+      item.classList.toggle("is-on", item.dataset.station === id);
     });
   }
 
@@ -126,33 +238,46 @@
     window.clearTimeout(journeyTimer);
   }
 
+  function addTurn(role, text) {
+    const turn = document.createElement("article");
+    turn.className = `turn ${role}`;
+    const label = document.createElement("span");
+    label.className = "turn-role";
+    label.textContent = role === "user" ? "You" : "Stand-in reply";
+    const body = document.createElement("p");
+    body.textContent = text;
+    turn.append(label, body);
+    chatLog.append(turn);
+    return body;
+  }
+
   function streamReply(text) {
     const reply = replyFor(text);
-    const assistant = document.createElement("div");
-    assistant.className = "bubble assistant";
-    assistant.setAttribute("aria-live", "polite");
-    chatLog.append(assistant);
+    const existingEmpty = chatLog.querySelector(".transcript-empty");
+    if (existingEmpty) existingEmpty.remove();
+    const body = addTurn("assistant", "");
+    body.parentElement.setAttribute("aria-live", "polite");
 
     if (reduceMotion) {
-      assistant.textContent = reply;
-      journeyStatus.textContent = "The reply is complete. Open any layer to inspect that part of the trip.";
+      body.textContent = reply;
+      journeyStatus.textContent = "The reply is complete. Open any station to inspect that part of the path.";
       return;
     }
 
     let index = 0;
     const tick = () => {
       index += 1;
-      assistant.replaceChildren(document.createTextNode(reply.slice(0, index)));
+      body.replaceChildren(document.createTextNode(reply.slice(0, index)));
       const caret = document.createElement("span");
       caret.className = "caret";
       caret.setAttribute("aria-hidden", "true");
       caret.textContent = "|";
-      assistant.append(caret);
+      body.append(caret);
       if (index < reply.length) {
         streamTimer = window.setTimeout(tick, 16);
       } else {
-        assistant.textContent = reply;
-        journeyStatus.textContent = "The reply is complete. Open any layer to inspect that part of the trip.";
+        body.textContent = reply;
+        journeyStatus.textContent = "The reply is complete. Open any station to inspect that part of the path.";
       }
     };
     streamTimer = window.setTimeout(tick, 280);
@@ -161,27 +286,23 @@
   function playJourney(text) {
     stopTimers();
     chatLog.replaceChildren();
-    const user = document.createElement("div");
-    user.className = "bubble user";
-    user.textContent = text;
-    chatLog.append(user);
+    addTurn("user", text);
 
-    const ids = layers.map((layer) => layer.id);
+    const ids = stations.map((station) => station.id);
     let step = 0;
     chatLog.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
 
     const advance = () => {
-      if (step > 0) layers[step - 1].classList.remove("is-active");
       if (step >= ids.length) {
-        setActiveLayer(ids[ids.length - 1]);
+        setActiveStation(ids[ids.length - 1]);
         journeyStatus.textContent = "The reply is streaming back into the conversation.";
         streamReply(text);
         return;
       }
-      const layer = layers[step];
-      const title = layer.querySelector("h2")?.textContent || `Layer ${step + 1}`;
-      setActiveLayer(layer.id);
-      journeyStatus.textContent = `Now on the trip: ${title}`;
+      const station = stations[step];
+      const title = station.querySelector("h2")?.textContent || `Station ${step + 1}`;
+      setActiveStation(station.id);
+      journeyStatus.textContent = `Now on the path: ${title}`;
       step += 1;
       journeyTimer = window.setTimeout(advance, reduceMotion ? 0 : 520);
     };
@@ -202,28 +323,31 @@
   }
 
   function playInfer() {
-    const meter = document.getElementById("infer-meter");
+    const read = document.getElementById("infer-read");
+    const write = document.getElementById("infer-write");
     const status = document.getElementById("infer-status");
-    meter.style.width = "0%";
+    read.style.width = "0%";
+    write.style.width = "0%";
     status.textContent = "Prefill: reading the whole briefing…";
     if (reduceMotion) {
-      meter.style.width = "100%";
+      read.style.width = "100%";
+      write.style.width = "100%";
       status.textContent = "Decode: writing one token at a time, then stopping.";
       return;
     }
     window.setTimeout(() => {
-      meter.style.width = "42%";
+      read.style.width = "100%";
     }, 40);
     window.setTimeout(() => {
       status.textContent = "Decode: writing one token at a time…";
-      meter.style.width = "100%";
+      write.style.width = "100%";
     }, 900);
     window.setTimeout(() => {
       status.textContent = "Stopped after a stop token or a length limit.";
     }, 1800);
   }
 
-  document.querySelectorAll(".preset").forEach((button) => {
+  document.querySelectorAll(".example").forEach((button) => {
     button.addEventListener("click", () => {
       messageEl.value = PRESETS[button.dataset.preset];
       renderLiveViews();
@@ -242,14 +366,14 @@
   });
 
   document.getElementById("expand-all").addEventListener("click", () => {
-    layers.forEach((layer) => {
-      layer.open = true;
+    stations.forEach((station) => {
+      station.open = true;
     });
   });
 
   document.getElementById("collapse-all").addEventListener("click", () => {
-    layers.forEach((layer) => {
-      layer.open = false;
+    stations.forEach((station) => {
+      station.open = false;
     });
   });
 
@@ -257,57 +381,50 @@
   document.getElementById("play-infer").addEventListener("click", playInfer);
   document.getElementById("replay-stream").addEventListener("click", () => {
     stopTimers();
-    const existing = chatLog.querySelector(".bubble.assistant");
+    const existing = chatLog.querySelector(".turn.assistant");
     if (existing) existing.remove();
-    if (!chatLog.querySelector(".bubble.user")) {
-      const user = document.createElement("div");
-      user.className = "bubble user";
-      user.textContent = currentMessage();
-      chatLog.append(user);
+    if (!chatLog.querySelector(".turn.user")) {
+      const empty = chatLog.querySelector(".transcript-empty");
+      if (empty) empty.remove();
+      addTurn("user", currentMessage());
     }
     streamReply(currentMessage());
   });
 
-  railLinks.forEach((link) => {
+  indexLinks.forEach((link) => {
     link.addEventListener("click", (event) => {
       const id = link.getAttribute("href").slice(1);
-      const layer = document.getElementById(id);
-      if (!layer) return;
+      const station = document.getElementById(id);
+      if (!station) return;
       event.preventDefault();
-      layer.open = true;
+      station.open = true;
       lockActiveUntil = Date.now() + 900;
-      setActiveLayer(id);
-      layer.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-      const summary = layer.querySelector("summary");
+      setActiveStation(id);
+      station.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      const summary = station.querySelector("summary");
       if (summary) summary.focus();
     });
   });
 
-  layers.forEach((layer) => {
-    layer.addEventListener("toggle", () => {
-      if (layer.open) setActiveLayer(layer.id);
+  stations.forEach((station) => {
+    station.addEventListener("toggle", () => {
+      if (station.open) setActiveStation(station.id);
     });
   });
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (Date.now() < lockActiveUntil) return;
-      const visible = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (visible) setActiveLayer(visible.target.id);
-    },
-    { rootMargin: "-30% 0px -55% 0px", threshold: [0.2, 0.5, 0.8] }
-  );
-  layers.forEach((layer) => observer.observe(layer));
+  function updateActiveFromScroll() {
+    if (Date.now() < lockActiveUntil) return;
+    const marker = Math.max(120, window.innerHeight * 0.32);
+    let current = stations[0];
+    for (const station of stations) {
+      if (station.getBoundingClientRect().top <= marker) current = station;
+    }
+    setActiveStation(current.id);
+  }
 
-  const probView = document.getElementById("prob-view");
-  PROBS.forEach(([word, value]) => {
-    const item = document.createElement("li");
-    item.className = "prob";
-    item.textContent = `${word} · ${value}%`;
-    probView.append(item);
-  });
+  window.addEventListener("scroll", updateActiveFromScroll, { passive: true });
+  window.addEventListener("resize", updateActiveFromScroll);
 
   renderLiveViews();
+  updateActiveFromScroll();
 })();

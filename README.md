@@ -1,6 +1,6 @@
 # From Send to Reply
 
-An interactive explainer of what happens from the moment someone types a message in a ChatGPT-style app until the reply appears.
+A plain-language lesson in what happens from the moment someone types a message in a ChatGPT-style app until the reply appears.
 
 The site is static HTML, CSS, and JavaScript. It is meant to be published with GitHub Pages from the repository root.
 
@@ -14,18 +14,18 @@ Then open `http://localhost:8080`.
 
 ## What the page teaches
 
-The journey is split into layers a reader can keep collapsed or open:
+The path is split into stations a reader can keep closed or open:
 
-1. The browser and typing
-2. Sending the request over the internet
-3. Reaching the servers
-4. System prompts and conversation context
+1. Typing stays on your device
+2. Crossing the internet
+3. The front door of the service
+4. The briefing packet
 5. Tokenization
-6. Inside the model
-7. Inference
-8. How the reply streams back
+6. The model’s next-piece guess
+7. Prefill and decode
+8. Streaming the reply
 
-Each layer starts with a plain-language takeaway. Opening a layer reveals a fuller explanation, an optional technical section, and a small interactive demo. The tokenizer and streamed reply on this site are teaching approximations, not a live model.
+Each station starts with a headline and a one-sentence takeaway. Opening a station reveals a fuller explanation, a diagram or small demo, and optional engineering notes. The tokenizer and streamed reply on this site are teaching approximations, not a live model.
 
 ## GitHub Pages
 
