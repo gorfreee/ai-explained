@@ -27,6 +27,10 @@ The path is split into stations a reader can keep closed or open:
 
 Each station starts with a headline and a one-sentence takeaway. Opening a station reveals a fuller explanation, a diagram or small demo, and optional engineering notes. The tokenizer and streamed reply on this site are teaching approximations, not a live model.
 
+## Sources
+
+The research sources behind the lesson are listed in [SOURCES.md](SOURCES.md).
+
 ## GitHub Pages
 
 This repository does not turn Pages on by itself. After the site is on the default branch, Pages can be enabled in the repository settings, with the source set to the root of that branch.
