@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>AI Explained · Layout checks</title>
+<style>
+  body{margin:1rem;background:#22262a;color:white;font:16px/1.5 system-ui}
+  iframe{border:0;display:block;margin:1rem 0}
+  button{font:inherit;padding:.35rem .7rem}
+  output{display:block;color:#cdff49}
+</style>
+<button id="run">Run layout checks</button>
+<button data-size="390,844">Phone</button>
+<button data-size="320,640">Small phone</button>
+<button data-size="1280,720">Laptop</button>
+<button data-size="1440,900">Desktop</button>
+<output>Choose a viewport for manual inspection or run all four.</output>
+<iframe title="Journey under test" src="../"></iframe>
+<script>
+  const frame=document.querySelector('iframe');
+  const log=document.querySelector('output');
+  const presets=[...document.querySelectorAll('[data-size]')];
+  function resize(button) {
+    [frame.width,frame.height]=button.dataset.size.split(',');
+  }
+  presets.forEach(button=>button.onclick=()=>resize(button));
+  resize(presets[0]);
+  async function check(button) {
+    resize(button);
+    const doc=frame.contentDocument;
+    const one=selector=>doc.querySelector(selector);
+    const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    function assert(condition,message) {
+      if(!condition) throw Error(button.textContent+' · '+message);
+    }
+    await doc.fonts.ready;
+    await settle();
+    if(one('#motion').getAttribute('aria-pressed')==='true') one('#motion').click();
+    one('.brand').click();
+    await settle();
+    assert(doc.body.dataset.view==='map','Expected map');
+    assert(doc.querySelectorAll('.stop').length===8,'Missing chapter');
+    assert(doc.querySelectorAll('#levels button').length===2,'Incorrect depth count');
+    const box=one('#viewport').getBoundingClientRect();
+    for(const label of doc.querySelectorAll('.place')) {
+      const r=label.getBoundingClientRect();
+      assert(r.left>=box.left && r.right<=box.right && r.top>=box.top && r.bottom<=box.bottom,label.textContent+' clipped');
+    }
+    one('#bigger').click();
+    assert(one('#viewport').scrollWidth>Number(frame.width),'Zoom did not enlarge map');
+    one('#fit').click();
+    one('.stop').click();
+    await settle();
+    one('#click .primary').click();
+    await settle();
+    assert(one('.active').id==='cpu','Send must reach CPU');
+    one('#trace-cpu').click();
+    assert(one('#bus').dataset.event==='1','Interrupt not shown');
+    one('#levels button:last-child').click();
+    one('#all-steps').click();
+    one('#contents a[href="#antenna"]').closest('details').open=true;
+    one('#contents a[href="#antenna"]').click();
+    await settle();
+    assert(one('.active').id==='antenna','Expected antenna');
+    const before=one('#phase').getAttribute('d');
+    one('#bits button').click();
+    assert(before!==one('#phase').getAttribute('d'),'Wave did not change');
+    one('#antenna [data-value="wired"]').click();
+    one('#read').click();
+    await settle();
+    assert(doc.body.dataset.view==='read' && one('.active').id==='antenna','Reader lost location');
+    assert(!one('#cable-demo').hidden,'Reader lost link choice');
+    one('#antenna [data-value="wifi"]').click();
+    one('#levels button').click();
+    one('#overview-link').click();
+    await settle();
+    assert(one('.stop[aria-current]').textContent.includes('Local network'),'Map lost chapter');
+  }
+  document.querySelector('#run').onclick=async function() {
+    this.disabled=true;
+    try {
+      for(const button of presets) {
+        log.value='Checking '+button.textContent;
+        await check(button);
+      }
+      log.value='Passed all four layouts and interaction paths.';
+    } catch(error) {
+      log.value=error.message;
+    } finally {
+      this.disabled=false;
+    }
+  };
+</script>
+</html>

@@ -32,6 +32,8 @@ From the repository root, run `python3 -m http.server 8080` and open http://loca
 | [styles.css](css/styles.css) | Art direction, responsive layout and motion preferences |
 | [art](art) | AI-generated conceptual equipment stills, compressed as WebP |
 
-Run `node scripts/transcript.js` after editing the story. Run `node --test` from the root with a current Node.js version. Check direct links, both tool paths, navigation, depth switching, keyboard access, motion preferences and narrow screens in a browser.
+Run `node scripts/transcript.js` after editing the story. Run `node scripts/assets.js` after script or style changes to refresh the cache versions. Run `node --test` from the root with a current Node.js version. Check direct links, both tool paths, navigation, depth switching, keyboard access, motion preferences and narrow screens in a browser.
 
 Inter and IBM Plex Mono are self-hosted. The immersive experience uses JavaScript. The transcript is a reading alternative.
+
+Open [layout checks](tests/layout.html) on the HTTP server and press Run layout checks to exercise the map, step navigation, experiments and reader across four viewport sizes. The viewport buttons also allow manual inspection.

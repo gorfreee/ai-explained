@@ -71,7 +71,7 @@ test('each stop has a visual, unique controls, resolvable local assets and links
   const ids=[...page.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(ids).size,ids.length);
   for(const [,id] of page.matchAll(/(?:href="#|for="|aria-labelledby=")([^"]+)"/g)) assert.ok(ids.includes(id),id);
-  for(const [,file] of page.matchAll(/(?:src|href)="(?!https:|#)([^"]+)"/g)) assert.ok(fs.existsSync(file),file);
+  for(const [,file] of page.matchAll(/(?:src|href)="(?!https:|#)([^"]+)"/g)) assert.ok(fs.existsSync(file.split('?')[0]),file);
 });
 
 test('the map covers the story and its shared SVG references resolve', () => {
@@ -104,4 +104,9 @@ test('flipping one transmitted bit reverses only its own carrier interval', () =
     assert.ok(wave[i*61+3]<68);
     wave.forEach((y,j)=>assert.ok(Math.abs(y-(Math.floor(j/61)===i?136-baseline[j]:baseline[j]))<1e-9));
   }
+});
+
+test('the entry page references the current styles and scripts', () => {
+  const page=fs.readFileSync('index.html','utf8');
+  assert.equal(require('../scripts/assets.js').versionAssets(page),page,'Run node scripts/assets.js');
 });
