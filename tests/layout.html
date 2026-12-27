@@ -14,16 +14,25 @@
 <button data-size="1280,720">Laptop</button>
 <button data-size="1440,900">Desktop</button>
 <output>Choose a viewport for manual inspection or run all four.</output>
-<iframe title="Journey under test" src="../"></iframe>
+<iframe title="Journey under test"></iframe>
 <script>
   const frame=document.querySelector('iframe');
   const log=document.querySelector('output');
+  // A cached iframe document can reference yesterday’s asset versions even
+  // after the top-level page has refreshed. Request a fresh entry per test run.
+  function loadJourney() {
+    return new Promise(resolve=>{
+      frame.onload=resolve;
+      frame.src='../?layout='+Date.now();
+    });
+  }
   const presets=[...document.querySelectorAll('[data-size]')];
   function resize(button) {
     [frame.width,frame.height]=button.dataset.size.split(',');
   }
   presets.forEach(button=>button.onclick=()=>resize(button));
   resize(presets[0]);
+  loadJourney();
   async function check(button) {
     resize(button);
     const doc=frame.contentDocument;
@@ -78,6 +87,8 @@
   document.querySelector('#run').onclick=async function() {
     this.disabled=true;
     try {
+      log.value='Loading the current build';
+      await loadJourney();
       for(const button of presets) {
         log.value='Checking '+button.textContent;
         await check(button);
