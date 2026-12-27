@@ -70,7 +70,7 @@
     await settle();
     one('#binary [data-value="’"]').click();
     assert(doc.querySelectorAll('#binary .bit-row').length===3,'Expected three UTF-8 bytes');
-    doc.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));
+    one('#binary [data-value="’"]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
     await settle();
     assert(one('.active').id==='dram' && one('#dram .lab').textContent.includes('226'),'Lost byte at RAM');
     one('#tree a[href="#display"]').click();
