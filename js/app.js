@@ -1,435 +1,247 @@
 (() => {
-  const PRESETS = {
-    bridge: "Why does a suspension bridge sag in the middle?",
-    bond: "What does a bond yield actually tell me?",
-    token: "Explain this like I am new: what is a token?",
+  const $ = id => document.getElementById(id);
+  const all = selector => [...document.querySelectorAll(selector)];
+  const state = {city:'Tokyo', view:'router', unit:'C', tool:'on', phase:'next', mode:'stream'};
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let motion = !reduced.matches;
+  let frame, played = false;
+  const text = (id, value) => { $(id).textContent = value; };
+
+  function setMotion(value) {
+    motion = value;
+    document.documentElement.classList.toggle('still', !motion);
+    document.documentElement.classList.toggle('enabled', motion);
+    $('motion').setAttribute('aria-pressed', motion);
+    $('motion').title = motion ? 'Pause motion' : 'Enable motion';
+    $('motion').querySelector('span').textContent = motion ? 'Motion on' : 'Motion off';
+    if (!motion && frame) finish();
+  }
+  setMotion(motion);
+  reduced.addEventListener('change', e => setMotion(!e.matches));
+  $('motion').onclick = () => setMotion(!motion);
+
+  for (const button of all('[data-open]')) {
+    button.onclick = () => $(button.dataset.open).showModal();
+  }
+  for (const dialog of all('dialog')) {
+    dialog.querySelector('button').onclick = () => dialog.close();
+    dialog.onclick = e => {
+      if (e.target === dialog || e.target.closest('a')) dialog.close();
+    };
+  }
+
+  function network() {
+    const router = state.view === 'router';
+    text('network-label', router ? 'Router · in transit' : 'Service · after decryption');
+    text('payload', router ? 'Encrypted content' : journey.question(state.city));
+    text('network-note', router ? 'Visible here: destination IP address, packet size and timing.' : 'The service can read the message to process your request.');
+  }
+
+  $('jobs').oninput = () => {
+    const ahead = Number($('jobs').value);
+    const rounds = Math.floor(ahead / 3);
+    text('ahead', ahead);
+    $('queue').innerHTML = Array.from({length:12}, (_, i) =>
+      `<span class="${i < ahead ? 'busy' : i === ahead ? 'mine' : ''}">${i === ahead ? 'You' : ''}</span>`).join('');
+    text('wait', rounds === 0 ? 'You’re in the first group. No waiting.' :
+      `You’re in group ${rounds+1}. You wait ${rounds} ${rounds === 1 ? 'round' : 'rounds'} before work starts.`);
+  };
+  $('jobs').oninput();
+
+  $('merge').max = journey.ruleCount;
+  $('merge').value = journey.ruleCount;
+  $('merge').oninput = () => {
+    const limit = Number($('merge').value);
+    const pieces = journey.tokenize(journey.question(state.city), limit);
+    text('merges', limit + ' / ' + journey.ruleCount);
+    $('pieces').innerHTML = pieces.map(({label,id}) =>
+      `<span><b>${label}</b>${id}</span>`).join('');
+    text('count', pieces.length + ' tokens · ' + journey.encode(journey.question(state.city)).length + ' bytes');
+    text('reset-merge', limit ? 'Start with bytes' : 'Apply all merges');
+  };
+  $('reset-merge').onclick = () => {
+    $('merge').value = Number($('merge').value) ? 0 : journey.ruleCount;
+    $('merge').oninput();
   };
 
-  const REPLIES = {
-    bridge:
-      "A suspension bridge sags because the main cables hang in a curve under their own weight and the weight of the deck. That curve is not a flaw. It is how the cables carry load in tension, passing the force out to the towers and anchors.",
-    bond:
-      "A bond yield is the return you would earn if you bought the bond at today’s price and held it as promised. When the price falls, the yield rises, because the same future payments now cost less to buy.",
-    token:
-      "A token is a numbered piece of text. It might be a whole short word, part of a longer word, or a punctuation mark. Chat models read and write those pieces, not the letters you see on screen.",
-    custom:
-      "In a live app, the model would now write an answer to your message. This page is a teaching demo, so the reply is a stand-in. The trip itself is the lesson: your text was packed, split into tokens, read, and then written back in pieces.",
+  function bars(names, probabilities) {
+    return names.map((name,i) => {
+      const percent = (probabilities[i] ?? 0) * 100;
+      return `<div class="bar"><code>${name}</code><span><i style="width:${percent}%"></i></span>${i >= probabilities.length ? 'masked' : percent.toFixed(1)+'%'}</div>`;
+    }).join('');
+  }
+
+  let openings, probabilities;
+  $('temp').oninput = () => {
+    const temp = Number($('temp').value);
+    const enabled = state.tool === 'on';
+    openings = enabled ? ['[call]', 'I', 'Let'] : ['I', 'Sorry', 'The'];
+    probabilities = journey.softmax([2.5, 1.4, 0.6], temp);
+    $('scores').innerHTML = bars(openings, probabilities);
+    text('temperature',temp.toFixed(1));
+    text('draw','');
+    text('model-note', (enabled ? '[call] stands for a tool request. ' : 'No tool is offered. ') +
+      'Higher settings spread the odds. Sampling here doesn’t change the scripted journey.');
   };
-
-  const GUESSES = {
-    bridge: [
-      ["sag", 34],
-      ["hang", 22],
-      ["curve", 16],
-      ["need", 11],
-      ["other", 17],
-    ],
-    bond: [
-      ["return", 31],
-      ["rate", 24],
-      ["price", 18],
-      ["risk", 12],
-      ["other", 15],
-    ],
-    token: [
-      ["piece", 29],
-      ["word", 23],
-      ["number", 19],
-      ["letter", 13],
-      ["other", 16],
-    ],
-    custom: [
-      ["answer", 28],
-      ["explain", 22],
-      ["because", 18],
-      ["maybe", 14],
-      ["other", 18],
-    ],
+  $('sample').onclick = () => {
+    let r = Math.random();
+    const i = probabilities.findIndex(p => (r -= p) <= 0);
+    text('draw', 'Picked ' + openings[i < 0 ? openings.length-1 : i]);
   };
-
-  const messageEl = document.getElementById("message");
-  const charCount = document.getElementById("char-count");
-  const localDraft = document.getElementById("local-draft");
-  const tokenView = document.getElementById("token-view");
-  const tokenCount = document.getElementById("token-count");
-  const packetView = document.getElementById("packet-view");
-  const chatLog = document.getElementById("chat-log");
-  const journeyStatus = document.getElementById("journey-status");
-  const composer = document.getElementById("composer");
-  const stations = [...document.querySelectorAll(".station")];
-  const indexLinks = [...document.querySelectorAll(".index a")];
-  const pathMeter = [...document.querySelectorAll("#path-meter li")];
-  const attentionSvg = document.getElementById("attention-svg");
-  const guessNote = document.getElementById("guess-note");
-  const probView = document.getElementById("prob-view");
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  let streamTimer = 0;
-  let journeyTimer = 0;
-  let lockActiveUntil = 0;
-
-  function currentMessage() {
-    return messageEl.value.trim() || PRESETS.bridge;
+  function attention() {
+    const labels = ['What’s','the','weather','in',state.city];
+    const scores = [[1],[1,1],[1.5,0,2],[0,0,2,1],[0.2,0,2.1,1,1.8]];
+    const select = i => {
+      [...$('positions').children].forEach((el,j) => el.setAttribute('aria-pressed', i === j));
+      $('weights').innerHTML = bars(labels, journey.softmax(scores[i]));
+    };
+    $('positions').replaceChildren(...labels.map((label,i) => {
+      const button = document.createElement('button');
+      button.textContent = label;
+      button.onclick = () => select(i);
+      return button;
+    }));
+    select(2);
   }
 
-  function teachingTokens(text) {
-    const parts = text.match(/\s+|[A-Za-z0-9]+(?:'[A-Za-z]+)?|[^\sA-Za-z0-9]/g) || [];
-    const tokens = [];
-    for (const part of parts) {
-      if (/^\s+$/.test(part)) continue;
-      if (/^[A-Za-z]{9,}$/.test(part)) {
-        tokens.push(part.slice(0, 6));
-        tokens.push(part.slice(6));
-      } else {
-        tokens.push(part);
-      }
-    }
-    return tokens;
-  }
-
-  function fakeId(token, index) {
-    let hash = 17 + index * 13;
-    for (const char of token) hash = (hash * 33 + char.charCodeAt(0)) % 48000;
-    return 1000 + hash;
-  }
-
-  function guessKey(text) {
-    const match = Object.entries(PRESETS).find(([, preset]) => preset === text);
-    return match ? match[0] : "custom";
-  }
-
-  function renderGuesses(text) {
-    const key = guessKey(text);
-    const rows = GUESSES[key];
-    guessNote.textContent =
-      key === "bridge"
-        ? "After reading the start of this bridge question, a model might rank several continuations. These bars are illustrations, not measurements from a live model."
-        : key === "bond"
-          ? "After reading the start of this finance question, a model might rank several continuations. These bars are illustrations, not measurements from a live model."
-          : key === "token"
-            ? "After reading the start of this beginner question, a model might rank several continuations. These bars are illustrations, not measurements from a live model."
-            : "After reading your message, a model might rank several continuations. These bars are illustrations, not measurements from a live model.";
-    probView.replaceChildren(
-      ...rows.map(([word, value]) => {
-        const item = document.createElement("li");
-        const name = document.createElement("span");
-        name.textContent = word;
-        const track = document.createElement("span");
-        track.className = "guess-track";
-        const fill = document.createElement("span");
-        fill.className = "guess-fill";
-        fill.style.width = `${value}%`;
-        track.append(fill);
-        const pct = document.createElement("span");
-        pct.textContent = `${value}%`;
-        item.append(name, track, pct);
-        return item;
-      })
-    );
-  }
-
-  function renderAttention(tokens) {
-    const shown = tokens.length <= 10 ? tokens : [...tokens.slice(0, 5), "…", ...tokens.slice(-4)];
-    const width = Math.max(320, shown.length * 70);
-    const height = 132;
-    const xs = shown.map((_, index) => 28 + index * ((width - 56) / Math.max(shown.length - 1, 1)));
-    const y = 88;
-    const ns = "http://www.w3.org/2000/svg";
-    attentionSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    attentionSvg.setAttribute("width", String(width));
-    attentionSvg.setAttribute("height", String(height));
-    attentionSvg.replaceChildren();
-
-    for (let i = 1; i < shown.length; i += 1) {
-      const lookBack = Math.max(0, i - 1 - (i % 3));
-      const path = document.createElementNS(ns, "path");
-      const midX = (xs[i] + xs[lookBack]) / 2;
-      const lift = 28 + ((i * 11) % 36);
-      path.setAttribute("d", `M ${xs[i]} ${y - 16} Q ${midX} ${y - 16 - lift} ${xs[lookBack]} ${y - 16}`);
-      path.setAttribute("fill", "none");
-      path.setAttribute("stroke", i === shown.length - 1 ? "#c81e14" : "#0d5c63");
-      path.setAttribute("stroke-width", i === shown.length - 1 ? "2.2" : "1.3");
-      path.setAttribute("opacity", i === shown.length - 1 ? "1" : "0.55");
-      attentionSvg.append(path);
-    }
-
-    shown.forEach((token, index) => {
-      const label = document.createElementNS(ns, "text");
-      label.setAttribute("x", String(xs[index]));
-      label.setAttribute("y", String(y + 18));
-      label.setAttribute("text-anchor", "middle");
-      label.setAttribute("font-family", "IBM Plex Mono, monospace");
-      label.setAttribute("font-size", "13");
-      label.setAttribute("fill", "#121417");
-      label.textContent = token.length > 10 ? `${token.slice(0, 9)}…` : token;
-      attentionSvg.append(label);
-
-      const tick = document.createElementNS(ns, "rect");
-      tick.setAttribute("x", String(xs[index] - 10));
-      tick.setAttribute("y", String(y - 22));
-      tick.setAttribute("width", "20");
-      tick.setAttribute("height", "8");
-      tick.setAttribute("fill", index === shown.length - 1 ? "#c81e14" : "#121417");
-      attentionSvg.append(tick);
-    });
-  }
-
-  function renderLiveViews() {
-    const text = messageEl.value;
-    charCount.textContent = String(text.length);
-    localDraft.textContent = text.trim()
-      ? `Draft on this device: “${text.trim()}”`
-      : "The draft is empty. The model still sees nothing.";
-
-    const tokens = teachingTokens(currentMessage());
-    tokenCount.textContent = `${tokens.length} approximate tokens`;
-    tokenView.replaceChildren(
-      ...tokens.map((token, index) => {
-        const item = document.createElement("li");
-        item.append(document.createTextNode(token));
-        const id = document.createElement("span");
-        id.textContent = `#${fakeId(token, index)}`;
-        item.append(id);
-        return item;
-      })
-    );
-
-    const packet = [
-      ["system", "You are a careful assistant. Explain in plain language."],
-      ["user", "Earlier turn, if this were a longer chat."],
-      ["assistant", "The previous reply would sit here."],
-      ["user", currentMessage()],
+  function updatePath() {
+    const {city, unit, tool} = state;
+    const message = journey.question(city);
+    const body = {conversation:'demo', message};
+    all('.question').forEach(el => el.textContent = message);
+    text('body',JSON.stringify(body));
+    text('bytes',journey.encode(JSON.stringify(body)).length+' bytes');
+    network();
+    text('pref', 'Use ' + (unit === 'C' ? 'Celsius' : 'Fahrenheit') + ', please.');
+    $('schema').hidden = tool === 'off';
+    $('merge').oninput();
+    $('temp').oninput();
+    attention();
+    const {reading, sky} = journey.lookup(city, unit);
+    const steps = tool === 'on' ? [
+      ['Model requests a call',`weather("${city}")`],
+      ['App runs an approved lookup',`${city} · ${reading} · ${sky}`],
+      ['Result joins the context','The model can now cite the report.']
+    ] : [
+      ['Model receives the question', message],
+      ['No lookup available','There is no current report in the context.'],
+      ['Reply from existing context','The assistant should acknowledge the gap.']
     ];
-    packetView.replaceChildren(
-      ...packet.map(([role, content]) => {
-        const item = document.createElement("li");
-        const roleEl = document.createElement("span");
-        roleEl.textContent = role;
-        const body = document.createElement("span");
-        body.textContent = content;
-        item.append(roleEl, body);
-        return item;
-      })
-    );
-
-    renderAttention(tokens);
-    renderGuesses(currentMessage());
+    $('lookup').innerHTML = steps.map(([title,copy]) => `<div><small>${title}</small>${copy}</div>`).join('');
+    resetReply();
   }
 
-  function replyFor(text) {
-    const match = Object.entries(PRESETS).find(([, preset]) => preset === text);
-    return match ? REPLIES[match[0]] : REPLIES.custom;
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = null;
+    $('finish').hidden = true;
   }
-
-  function setActiveStation(id) {
-    stations.forEach((station) => station.classList.toggle("is-active", station.id === id));
-    indexLinks.forEach((link) => {
-      const current = link.getAttribute("href") === `#${id}`;
-      if (current) link.setAttribute("aria-current", "true");
-      else link.removeAttribute("aria-current");
-    });
+  function resetReply() {
+    stop();
+    played = false;
+    text('answer','Ready to reply.');
+    text('accessible','Ready to reply.');
+    text('timing','Example duration · 4 seconds');
+    text('play','Play reply');
+    $('progress').value = 0;
   }
-
-  function setPathMeter(id) {
-    pathMeter.forEach((item) => {
-      item.classList.toggle("is-on", item.dataset.station === id);
-    });
+  function finish() {
+    stop();
+    played = true;
+    const answer = journey.reply(state);
+    text('answer',answer);
+    text('accessible',answer);
+    $('progress').value = 1;
+    text('timing',state.mode === 'stream' ? 'First text at 0.4 s · complete at 4 s' : 'All text at 4 s · complete at 4 s');
+    text('play','Replay reply');
   }
-
-  function stopTimers() {
-    window.clearTimeout(streamTimer);
-    window.clearTimeout(journeyTimer);
-  }
-
-  function addTurn(role, text) {
-    const turn = document.createElement("article");
-    turn.className = `turn ${role}`;
-    const label = document.createElement("span");
-    label.className = "turn-role";
-    label.textContent = role === "user" ? "You" : "Stand-in reply";
-    const body = document.createElement("p");
-    body.textContent = text;
-    turn.append(label, body);
-    chatLog.append(turn);
-    return body;
-  }
-
-  function streamReply(text) {
-    const reply = replyFor(text);
-    const existingEmpty = chatLog.querySelector(".transcript-empty");
-    if (existingEmpty) existingEmpty.remove();
-    const body = addTurn("assistant", "");
-    body.parentElement.setAttribute("aria-live", "polite");
-
-    if (reduceMotion) {
-      body.textContent = reply;
-      journeyStatus.textContent = "The reply is complete. Open any station to inspect that part of the path.";
+  function play() {
+    if (frame) {
+      stop();
+      text('play','Restart reply');
+      $('finish').hidden = false;
+      text('accessible','Playback stopped.');
       return;
     }
-
-    let index = 0;
-    const tick = () => {
-      index += 1;
-      body.replaceChildren(document.createTextNode(reply.slice(0, index)));
-      const caret = document.createElement("span");
-      caret.className = "caret";
-      caret.setAttribute("aria-hidden", "true");
-      caret.textContent = "|";
-      body.append(caret);
-      if (index < reply.length) {
-        streamTimer = window.setTimeout(tick, 16);
-      } else {
-        body.textContent = reply;
-        journeyStatus.textContent = "The reply is complete. Open any station to inspect that part of the path.";
+    resetReply();
+    played = true;
+    const start = performance.now();
+    const answer = journey.reply(state);
+    $('finish').hidden = false;
+    text('play','Stop playback');
+    let previousChunk = -1;
+    const tick = now => {
+      const elapsed = now - start;
+      if (elapsed >= 4000) return finish();
+      const chunk = Math.floor(elapsed / 400);
+      $('progress').value = elapsed / 4000;
+      if (chunk !== previousChunk) {
+        text('answer', state.mode === 'stream' && chunk ? answer.slice(0, Math.ceil(answer.length * chunk / 10)) : 'Waiting for text…');
+        previousChunk = chunk;
       }
+      const timing = (elapsed/1000).toFixed(1)+' s of 4 s';
+      if ($('timing').textContent !== timing) text('timing', timing);
+      frame = requestAnimationFrame(tick);
     };
-    streamTimer = window.setTimeout(tick, 280);
+    tick(start);
   }
+  $('play').onclick = play;
+  $('finish').onclick = finish;
 
-  function playJourney(text) {
-    stopTimers();
-    chatLog.replaceChildren();
-    addTurn("user", text);
-
-    const ids = stations.map((station) => station.id);
-    let step = 0;
-    chatLog.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
-
-    const advance = () => {
-      if (step >= ids.length) {
-        setActiveStation(ids[ids.length - 1]);
-        setPathMeter(ids[ids.length - 1]);
-        journeyStatus.textContent = "The reply is streaming back into the conversation.";
-        streamReply(text);
-        return;
-      }
-      const station = stations[step];
-      const title = station.querySelector("h2")?.textContent || `Station ${step + 1}`;
-      setActiveStation(station.id);
-      setPathMeter(station.id);
-      journeyStatus.textContent = `Now on the path: ${title}`;
-      step += 1;
-      journeyTimer = window.setTimeout(advance, reduceMotion ? 0 : 520);
+  for (const key of Object.keys(state)) {
+    const buttons = all('[data-'+key+']');
+    for (const button of buttons) button.onclick = () => {
+      state[key] = button.dataset[key];
+      buttons.forEach(el => el.setAttribute('aria-pressed', el.dataset[key] === state[key]));
+      if (key === 'view') network();
+      else if (key === 'phase') {
+        $('next').hidden = state.phase !== 'next';
+        $('attention').hidden = !$('next').hidden;
+      } else if (key === 'mode') {
+        resetReply();
+        play();
+      } else updatePath();
     };
-
-    advance();
   }
+  updatePath();
 
-  function playNetwork() {
-    const items = [...document.querySelectorAll("#network-steps li")];
-    items.forEach((item) => item.classList.remove("is-on"));
-    if (reduceMotion) {
-      items.forEach((item) => item.classList.add("is-on"));
-      return;
+  const feedback = [
+    'Training can teach the model how to describe weather, but it can’t supply a fresh observation. Try again.',
+    'Exactly. The tool supplied the reading. The model used that result to write the reply.',
+    'The tokenizer only changes how the text is represented. Try again.'
+  ];
+  all('#quiz button').forEach((el,i,buttons) => el.onclick = () => {
+    buttons.forEach(button => button.setAttribute('aria-pressed', el === button));
+    text('feedback',feedback[i]);
+  });
+
+  const chapters = all('.chapter');
+  const route = document.querySelector('.route');
+  const header = document.querySelector('header');
+  const links = all('.route a');
+  let current = -2, scheduled = false;
+  function track() {
+    scheduled = false;
+    const y = Math.max(innerHeight * 0.48, route.getBoundingClientRect().height + header.offsetHeight + 8);
+    const index = chapters.reduce((latest,el,i) => el.getBoundingClientRect().top <= y ? i : latest,-1);
+    if (index !== current) {
+      current = index;
+      links.forEach((link,i) => {
+        if (index === i) link.setAttribute('aria-current','step');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('past',i < index);
+      });
+      route.classList.toggle('active', index >= 0);
     }
-    items.forEach((item, index) => {
-      window.setTimeout(() => item.classList.add("is-on"), index * 380);
-    });
+    if (index === 7 && !played && $('answer').getBoundingClientRect().top < innerHeight * .85) {
+      motion ? play() : finish();
+    }
   }
-
-  function playInfer() {
-    const read = document.getElementById("infer-read");
-    const write = document.getElementById("infer-write");
-    const status = document.getElementById("infer-status");
-    read.style.width = "0%";
-    write.style.width = "0%";
-    status.textContent = "Prefill: reading the whole briefing…";
-    if (reduceMotion) {
-      read.style.width = "100%";
-      write.style.width = "100%";
-      status.textContent = "Decode: writing one token at a time, then stopping.";
-      return;
-    }
-    window.setTimeout(() => {
-      read.style.width = "100%";
-    }, 40);
-    window.setTimeout(() => {
-      status.textContent = "Decode: writing one token at a time…";
-      write.style.width = "100%";
-    }, 900);
-    window.setTimeout(() => {
-      status.textContent = "Stopped after a stop token or a length limit.";
-    }, 1800);
+  function schedule() {
+    if (!scheduled) requestAnimationFrame(track);
+    scheduled = true;
   }
-
-  document.querySelectorAll(".example").forEach((button) => {
-    button.addEventListener("click", () => {
-      messageEl.value = PRESETS[button.dataset.preset];
-      renderLiveViews();
-      messageEl.focus();
-    });
-  });
-
-  messageEl.addEventListener("input", renderLiveViews);
-
-  composer.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const text = currentMessage();
-    messageEl.value = text;
-    renderLiveViews();
-    playJourney(text);
-  });
-
-  document.getElementById("expand-all").addEventListener("click", () => {
-    stations.forEach((station) => {
-      station.open = true;
-    });
-  });
-
-  document.getElementById("collapse-all").addEventListener("click", () => {
-    stations.forEach((station) => {
-      station.open = false;
-    });
-  });
-
-  document.getElementById("play-network").addEventListener("click", playNetwork);
-  document.getElementById("play-infer").addEventListener("click", playInfer);
-  document.getElementById("replay-stream").addEventListener("click", () => {
-    stopTimers();
-    const existing = chatLog.querySelector(".turn.assistant");
-    if (existing) existing.remove();
-    if (!chatLog.querySelector(".turn.user")) {
-      const empty = chatLog.querySelector(".transcript-empty");
-      if (empty) empty.remove();
-      addTurn("user", currentMessage());
-    }
-    streamReply(currentMessage());
-  });
-
-  indexLinks.forEach((link) => {
-    link.addEventListener("click", (event) => {
-      const id = link.getAttribute("href").slice(1);
-      const station = document.getElementById(id);
-      if (!station) return;
-      event.preventDefault();
-      station.open = true;
-      lockActiveUntil = Date.now() + 900;
-      setActiveStation(id);
-      station.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-      const summary = station.querySelector("summary");
-      if (summary) summary.focus();
-    });
-  });
-
-  stations.forEach((station) => {
-    station.addEventListener("toggle", () => {
-      if (station.open) setActiveStation(station.id);
-    });
-  });
-
-  function updateActiveFromScroll() {
-    if (Date.now() < lockActiveUntil) return;
-    const marker = Math.max(120, window.innerHeight * 0.32);
-    let current = stations[0];
-    for (const station of stations) {
-      if (station.getBoundingClientRect().top <= marker) current = station;
-    }
-    setActiveStation(current.id);
-  }
-
-  window.addEventListener("scroll", updateActiveFromScroll, { passive: true });
-  window.addEventListener("resize", updateActiveFromScroll);
-
-  renderLiveViews();
-  updateActiveFromScroll();
+  addEventListener('scroll', schedule, {passive:true});
+  addEventListener('resize', schedule);
+  track();
 })();
