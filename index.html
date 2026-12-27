@@ -1,313 +1,51 @@
 <!doctype html>
-<html lang="en" id="top">
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Explained — What happens when you hit Send?</title>
-<meta name="description" content="Follow an AI message through the internet, a data center and a language model. Experiment with tokens, tools and streaming in eight illustrated chapters.">
-<link rel="icon" href="favicon.svg">
-<link rel="preload" href="fonts/inter-700Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/styles.css">
-<script defer src="js/model.js"></script>
-<script defer src="js/app.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08090a">
+  <title>AI Explained — From click to answer</title>
+  <meta name="description" content="Trace an AI question through your mouse, Chrome, Wi-Fi, the internet, a data center and a transformer, all the way back to your pixels.">
+  <link rel="icon" href="favicon.svg">
+  <link rel="preload" href="fonts/inter-700Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="art/mouse.webp" imagesrcset="art/mouse-sm.webp 800w, art/mouse.webp 1402w" imagesizes="(max-width:760px) 96vw, 61vw">
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="js/model.js"></script>
+  <script defer src="js/story.js"></script>
+  <script defer src="js/visuals.js"></script>
+  <script defer src="js/app.js"></script>
 </head>
 <body>
-
-<a href="#device" class="skip">Skip to first chapter</a>
-<header><div class="wrap"><a class="brand" href="#top"><img alt="" width="38" height="38" src="favicon.svg">AI Explained</a>
-
-<nav aria-label="Main">
-
-<button data-open="chapters"><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M3 5h.1 M3 12h.1 M3 19h.1 M8 5h13 M8 12h13 M8 19h13"/></svg> Chapters</button>
-
-<button data-open="sources"><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M12 6q-4-3-10-2v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg> Sources</button>
-
-<button id="motion" aria-pressed="true" aria-label="Motion" title="Pause motion"><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M2 12h3m2-5v10m5-14v18m5-14v10m2-5h3"/></svg><span>Motion on</span></button>
-
-</nav></div></header>
-<main>
-
-<section class="hero grid"><div class="wrap">
-<div class="intro">
-<div class="kicker">An interactive journey</div>
-
-<h1>What happens<br>when you hit<br><em>Send?<svg viewBox="0 0 310 24" aria-hidden="true"><path fill="#ff6824" d="M2 21C48 4 216-7 304 11Q315 15 299 15C185 9 104 13 4 24Z"/></svg></em></h1>
-<p>Follow a message from your device, through the internet and inside an AI model, all the way back to your screen.</p>
-<div class="start"><a class="cta" href="#device"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path fill="currentColor" d="M2 2Q2 0 4 1L15 8Q16 9 15 10L4 17Q2 18 2 16Z"/></svg>Start the journey</a><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2"/></svg> 6 min read</span></div>
-</div>
-<div class="scene">
-<img src="art/journey.webp" srcset="art/journey-small.webp 850w, art/journey.webp 1500w" sizes="(max-width:760px) 96vw, 56vw" width="1500" height="1200" fetchpriority="high" alt="An orange cable winds from a laptop across the sea to a cutaway island data center.">
-<svg viewBox="0 0 800 640" class="pulse" aria-hidden="true">
-<path pathLength="100" d="M357 471C405 482 398 451 451 439C523 422 532 376 477 354S394 305 539 291S494 240 498 217S573 194 574 171"/>
-<circle cx="733" cy="12" r="7"/>
-</svg>
-</div></div>
-</section>
-
-<nav class="route" aria-label="Journey progress"><div class="wrap">
-<a href="#device"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M4 4h16v13H4z M2 20h20"/></svg></span>Your device</a>
-<a href="#internet"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20Z"/></svg></span>Internet</a>
-<a href="#data-center"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M3 3h18v7H3z M3 14h18v7H3z M6 6.5h.3M6 17.5h.3 M10 6.5h.3M10 17.5h.3"/></svg></span>Data center</a>
-<a href="#context"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg></span>Context</a>
-<a href="#tokens"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v6H3z M14 15h7v6h-7z"/></svg></span>Tokens</a>
-<a href="#inference"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg></span>Inference</a>
-<a href="#tools"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M21 5a6 6 0 0 1-7.5 7.6L6 20.2a2.2 2.2 0 0 1-3.1-3.1l7.5-7.5A6 6 0 0 1 18 2l-4 4 4 3z"/></svg></span>Tools</a>
-<a href="#reply"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z M7 10.5h.1m4.9 0h.1m4.9 0h.1"/></svg></span>Reply</a></div>
-</nav>
-<noscript>Enable JavaScript for the experiments. The chapter text and technical notes work without it.</noscript>
-
-<section class="chapter" id="device" aria-labelledby="h0">
-<div class="wrap">
-<div class="lesson">
-<div class="kicker">01 / 08 &nbsp; Your device</div>
-
-<h2 id="h0">A question leaves home.</h2>
-<p><span class="question">What’s the weather in Tokyo?</span> It sounds simple, but the answer can change by the minute. How could a model trained in the past know what’s happening now?</p>
-<p>Pick a city. When you hit Send, a chat app bundles your text with other information, like which conversation you’re in, and sends a request to a service.</p>
-
-<div class="choices" role="group" aria-label="City">
-<button data-city="Tokyo" aria-pressed="true">Tokyo</button>
-<button data-city="Madrid" aria-pressed="false">Madrid</button>
-<button data-city="London" aria-pressed="false">London</button></div><p class="fine">This simulation runs in your browser. The weather is fictional and no message goes to an AI service.</p>
-
-<details>
-<summary>Under the hood</summary><p>Here the browser converts a small JSON object into UTF-8 bytes. The counter measures the body alone, before HTTP headers and encryption. Real apps may send a conversation ID, earlier messages or other fields. Some also sync drafts before Send.</p><div class="refs">
-<a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview" target="_blank" rel="noopener noreferrer">MDN · How HTTP requests work</a>
-<a href="https://developer.mozilla.org/en-US/docs/Web/API/TextEncoder/encode" target="_blank" rel="noopener noreferrer">MDN · TextEncoder and UTF-8</a></div>
-</details>
-</div>
-<div class="visual"><img class="object" loading="lazy" src="art/device.webp" width="768" height="516" alt="Laptop connected to a network">
-<div class="panel"><div class="meta">Your message</div><div class="send-line"><strong class="question">What’s the weather in Tokyo?</strong><a class="cta" href="#internet" aria-label="Send simulated message">Send</a></div>
-<details>
-<summary>Inspect request <span id="bytes"></span></summary><pre id="body"></pre>
-</details></div></div>
-</div>
-</section>
-
-<section class="chapter" id="internet" aria-labelledby="h1">
-<div class="wrap">
-<div class="lesson">
-<div class="kicker">02 / 08 &nbsp; Internet</div>
-
-<h2 id="h1">Who can read it?</h2>
-<p>Your message travels in small packets. Routers use the destination address to pass them along. On a fiber link, pulses of light carry the bits, sometimes even under an ocean.</p>
-<p>HTTPS encrypts the contents in transit. Change vantage points to see where the words become readable again.</p>
-
-<details>
-<summary>Under the hood</summary><p>If needed, DNS helps find the service’s address. The browser may reuse an existing connection. TLS protects the request up to the endpoint that terminates encryption, which can be a service’s edge proxy. Further connections can use their own encryption.</p><p>An observer can still infer things from packet sizes and timing. The diagram shows one possible route. Your choice of city changes the question, not where the servers are.</p><div class="refs">
-<a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">IETF · TLS 1.3, RFC 8446</a>
-<a href="https://www.cloudflare.com/learning/network-layer/what-is-routing/" target="_blank" rel="noopener noreferrer">Cloudflare · Network routing</a>
-<a href="https://www.submarinecablemap.com/" target="_blank" rel="noopener noreferrer">TeleGeography · Submarine Cable Map</a></div>
-</details>
-</div>
-<div class="visual"><img class="object" loading="lazy" src="art/cable.webp" width="768" height="516" alt="Cutaway of a fiber optic cable on the seabed">
-<div class="panel" aria-live="polite"><div class="meta" id="network-label">Router view</div>
-<div class="choices" role="group" aria-label="View from">
-<button data-view="router" aria-pressed="true">Router</button>
-<button data-view="endpoint" aria-pressed="false">Service</button></div>
-<strong id="payload">Encrypted bytes</strong><p id="network-note" class="fine"></p></div></div>
-</div>
-</section>
-
-<section class="chapter" id="data-center" aria-labelledby="h2">
-<div class="wrap">
-<div class="lesson">
-<div class="kicker">03 / 08 &nbsp; Data center</div>
-
-<h2 id="h2">A server takes the job.</h2>
-<p>Inside a data center, racks of computers share power, cooling and fast network links. The service can check your session and usage limits before assigning work.</p><p>A load balancer spreads requests across servers. If they’re all busy, even a tiny question may have to wait.</p>
-<details>
-<summary>Under the hood</summary><p>Routing the web request and scheduling model computation are separate decisions. Once the input is prepared, an inference scheduler may group several users’ sequences into one batch to keep a GPU busy. Their chat contexts stay logically separate.</p><p>This toy queue takes one job per worker per round, in arrival order. Production systems can prioritize requests, batch continuously or reject excess work.</p><div class="refs">
-<a href="https://datacenters.google/discover-more/photo-gallery/" target="_blank" rel="noopener noreferrer">Google · Inside data centers</a>
-<a href="https://aws.amazon.com/what-is/load-balancing/" target="_blank" rel="noopener noreferrer">AWS · Load balancing</a>
-<a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener noreferrer">Kwon et al. · PagedAttention and LLM serving</a></div>
-</details>
-</div>
-<div class="visual"><img class="object" loading="lazy" src="art/racks.webp" width="768" height="516" alt="Rows of server racks and overhead cabling">
-<div class="panel"><div class="meta">3 workers · illustrative queue</div>
-<label class="control" for="jobs">Requests ahead of yours <output id="ahead" for="jobs">3</output></label><input id="jobs" type="range" min="0" max="11" value="3">
-<div id="queue" aria-hidden="true"></div><p class="fine" id="wait" aria-live="polite"></p></div></div>
-</div>
-</section>
-
-<section class="chapter" id="context" aria-labelledby="h3">
-<div class="wrap">
-<div class="lesson">
-<div class="kicker">04 / 08 &nbsp; Context</div>
-
-<h2 id="h3">More than your words.</h2>
-<p>The app assembles the <b>context</b>, everything the model gets to see for this turn. It can include instructions, earlier messages and a description of a weather tool.</p><p>Change an earlier preference. The question stays the same, but the model now has a clue about how to answer.</p>
-
-<div class="choices" role="group" aria-label="Previous preference">
-<button data-unit="C" aria-pressed="true">Celsius</button>
-<button data-unit="F" aria-pressed="false">Fahrenheit</button></div>
-<div class="choices" role="group" aria-label="Weather lookup">
-<button data-tool="on" aria-pressed="true">With tool</button>
-<button data-tool="off" aria-pressed="false">Without tool</button></div>
-
-<details>
-<summary>Under the hood</summary><p>A chat template marks who said what using a model-specific format. A context window limits how many tokens fit. To leave room for a reply, the app may shorten history or retrieve only relevant excerpts.</p><p>A description tells the model how to request a lookup. It contains no current temperature. This example includes a preference from the same chat and gives instructions priority by design.</p><div class="refs">
-<a href="https://huggingface.co/docs/transformers/chat_templating" target="_blank" rel="noopener noreferrer">Hugging Face · Chat templates</a></div>
-</details>
-</div>
-<div class="visual">
-<div class="stack" aria-live="polite"><div><small>App instruction</small>Use a weather report if available. Never invent a reading.</div><div id="schema"><small>Available tool</small><code>weather(city)</code></div><div><small>Earlier in the chat</small><span id="pref">Use Celsius, please.</span></div><div><small>New message</small><span class="question">What’s the weather in Tokyo?</span></div></div></div>
-</div>
-</section>
-
-<section class="chapter" id="tokens" aria-labelledby="h4">
-<div class="wrap">
-<div class="lesson">
-<div class="kicker">05 / 08 &nbsp; Tokens</div>
-
-<h2 id="h4">Text becomes numbers.</h2>
-<p>A tokenizer breaks text into pieces called <b>tokens</b>. Each has a number in a vocabulary. A piece can include a space, cover a whole word or stop halfway through one.</p><p>Move the slider to merge smaller pieces. Notice how the text stays identical while the list of numbers shrinks.</p>
-<details>
-<summary>Under the hood</summary><p>This is a working miniature byte-pair encoder. It starts with UTF-8 bytes, then joins pairs in a fixed order. Here we wrote the rules by hand. Real BPE vocabularies learn merges from data and often split text into regions before merging.</p><p>The IDs here belong only to this demo. We show just the user message. The rest of the formatted context needs tokens too.</p><div class="refs">
-<a href="https://huggingface.co/learn/llm-course/en/chapter6/5" target="_blank" rel="noopener noreferrer">Hugging Face · Byte-pair encoding</a></div>
-</details>
-</div>
-<div class="visual">
-<div class="panel token-lab">
-<label class="control" for="merge">Merge rules applied <output id="merges" for="merge"></output></label><input type="range" min="0" id="merge">
-<button class="link" id="reset-merge">Start with bytes</button>
-<div class="meta">Message only · teaching vocabulary</div><strong class="question">What’s the weather in Tokyo?</strong><div id="pieces"></div><p id="count" aria-live="polite"></p><p class="fine">The numbers are token IDs. A dot marks a space. Some rules only apply to other cities. Hex codes show incomplete UTF-8 bytes.</p></div></div>
-</div>
-</section>
-
-<section class="chapter" id="inference" aria-labelledby="h5">
-<div class="wrap">
-<div class="lesson">
-<div class="kicker">06 / 08 &nbsp; Inference</div>
-
-<h2 id="h5">One choice at a time.</h2>
-<p>Now the model runs. During <b>prefill</b>, it turns token IDs into lists of numbers and processes the input through many layers. Attention lets each position draw on relevant earlier pieces. Chips like GPUs do much of the arithmetic.</p>
-<p>The model scores possible next tokens using patterns it learned during training. During <b>decoding</b>, it picks a token and uses the updated sequence to predict again.</p>
-
-<p class="fine">These miniature examples use invented scores. They show the math, not a particular assistant’s internal state.</p>
-
-<details>
-<summary>Under the hood</summary><p>In a common decoder-only transformer, an embedding table maps IDs to vectors. Position information helps distinguish order. Each attention head compares a query with allowed keys and uses the resulting weights to mix values. Feed-forward layers transform each position further.</p><p>Final scores, or logits, can be divided by temperature and converted to probabilities with softmax. Lower temperatures concentrate probability on the leader. A cache can reuse past keys and values during decoding. Model weights stay fixed during this computation.</p><div class="refs">
-<a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener noreferrer">Vaswani et al. · Attention Is All You Need</a>
-<a href="https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/" target="_blank" rel="noopener noreferrer">NVIDIA · Prefill and decoding</a>
-<a href="https://huggingface.co/docs/transformers/en/cache_explanation" target="_blank" rel="noopener noreferrer">Hugging Face · Key and value caching</a>
-<a href="https://huggingface.co/docs/transformers/en/main_classes/text_generation" target="_blank" rel="noopener noreferrer">Hugging Face · Generation settings</a></div>
-</details>
-</div>
-<div class="visual"><img class="object" loading="lazy" src="art/gpu.webp" width="768" height="516" alt="An accelerator board with a processor and memory">
-<div class="panel"><div class="choices" role="group" aria-label="Model experiment">
-<button data-phase="next" aria-pressed="true">Next token</button>
-<button data-phase="attention" aria-pressed="false">Attention</button></div>
-<div id="next">
-<div class="meta">Possible openings · 3 tokens</div><div id="scores"></div>
-<label class="control" for="temp">Temperature <output id="temperature" for="temp"></output></label><input id="temp" type="range" min="0.3" max="2" step="0.1" value="1">
-
-<button class="link" id="sample">Sample a token</button> <output id="draw" aria-live="polite"></output>
-<p class="fine" id="model-note"></p></div>
-<div id="attention" hidden><div class="meta">One simplified attention head</div><p>Choose a word. Future words are masked, so they contribute nothing. This view groups pieces into words for clarity.</p><div id="positions"></div><div id="weights" aria-live="polite"></div><p class="fine">Longer bars mean a larger share of the mix here. They don’t explain the whole prediction.</p></div></div></div>
-</div>
-</section>
-
-<section class="chapter" id="tools" aria-labelledby="h6">
-<div class="wrap">
-<div class="lesson">
-<div class="kicker">07 / 08 &nbsp; Tools</div>
-
-<h2 id="h6">The model asks for help.</h2>
-<p>A model can generate a structured request to use a tool. The app checks that request, runs the lookup and adds the result to the context. The model gets another turn to write the answer.</p><p>Take the weather tool away. What can the assistant honestly say now?</p>
-
-<div class="choices" role="group" aria-label="Weather lookup">
-<button data-tool="on" aria-pressed="true">With tool</button>
-<button data-tool="off" aria-pressed="false">Without tool</button></div><p class="fine">Changing this updates the context and the final reply.</p>
-
-<details>
-<summary>Under the hood</summary><p>Tool names, parameters, permissions and execution are controlled by the surrounding system. It can refuse, retry or ask for approval. Some services host tools themselves. Others hand calls back to the developer’s code.</p><p>In this simulation the permitted lookup always succeeds. In practice even an authentic report can be stale or about the wrong location.</p><div class="refs">
-<a href="https://platform.openai.com/docs/guides/function-calling" target="_blank" rel="noopener noreferrer">OpenAI · Function calling</a></div>
-</details>
-</div>
-<div class="visual">
-<div class="stack flow" id="lookup" aria-live="polite"></div></div>
-</div>
-</section>
-
-<section class="chapter" id="reply" aria-labelledby="h7">
-<div class="wrap">
-<div class="lesson">
-<div class="kicker">08 / 08 &nbsp; Reply</div>
-
-<h2 id="h7">Back on your screen.</h2>
-<p>The service turns generated tokens back into text. It can send chunks as they’re ready, so you can read the start while the model is still working on the rest.</p><p>Try a different delivery mode. Both runs use the same answer and take the same simulated time. When can you start reading?</p>
-
-<details>
-<summary>Under the hood</summary><p>A streaming API can use server-sent events over HTTP. The response travels back over the network. The app parses events and updates the chat. Network buffering, safety checks and screen rendering can all change the rhythm. One visible chunk can span several tokens or just part of a word.</p><p>Generation can finish on a stop token, a length limit or cancellation. The time to first visible text includes more than network travel, especially if a tool ran first.</p><div class="refs">
-<a href="https://platform.openai.com/docs/guides/streaming-responses" target="_blank" rel="noopener noreferrer">OpenAI · Streaming responses</a></div>
-</details>
-</div>
-<div class="visual">
-<div class="panel chat"><div class="bubble question">What’s the weather in Tokyo?</div><div class="assistant"><img src="favicon.svg" width="27" height="27" alt="">Assistant</div><p id="answer" aria-hidden="true"></p><span id="accessible" class="sr" role="status"></span>
-<progress id="progress" max="1" value="0" aria-label="Reply generation"></progress><p id="timing" class="fine"></p><div class="meta">Simulated reply · fictional weather</div>
-<div class="choices" role="group" aria-label="Delivery mode">
-<button data-mode="stream" aria-pressed="true">Stream</button>
-<button data-mode="wait" aria-pressed="false">Wait for all</button></div><div class="actions">
-<button class="cta" id="play">Play reply</button>
-<button class="link" id="finish" hidden>Show full reply</button></div>
-</div></div>
-</div>
-</section>
-
-<section class="end grid"><div class="wrap"><div class="kicker">One last question</div>
-
-<h2>Where did the temperature come from?</h2>
-<div id="quiz">
-<button>The model’s training</button>
-<button>The weather tool</button>
-<button>The tokenizer</button></div>
-<p id="feedback" aria-live="polite">Think about the run with the tool enabled.</p>
-<a class="link" href="#device">Try a different city</a>
-<button class="link" data-open="sources">Explore the sources</button></div>
-</section>
-</main><footer><div class="wrap"><a class="brand" href="#top"><img alt="" width="38" height="38" src="favicon.svg">AI Explained</a>
-<a href="#top">Back to top</a></div></footer>
-
-<dialog id="chapters" aria-labelledby="chapters-heading"><div><div class="dialog-title">
-<h2 id="chapters-heading">Chapters</h2>
-<button aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
-<nav aria-label="Jump to chapter">
-<a href="#device"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M4 4h16v13H4z M2 20h20"/></svg></span>Your device</a>
-<a href="#internet"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20Z"/></svg></span>Internet</a>
-<a href="#data-center"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M3 3h18v7H3z M3 14h18v7H3z M6 6.5h.3M6 17.5h.3 M10 6.5h.3M10 17.5h.3"/></svg></span>Data center</a>
-<a href="#context"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg></span>Context</a>
-<a href="#tokens"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v6H3z M14 15h7v6h-7z"/></svg></span>Tokens</a>
-<a href="#inference"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg></span>Inference</a>
-<a href="#tools"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M21 5a6 6 0 0 1-7.5 7.6L6 20.2a2.2 2.2 0 0 1-3.1-3.1l7.5-7.5A6 6 0 0 1 18 2l-4 4 4 3z"/></svg></span>Tools</a>
-<a href="#reply"><span><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z M7 10.5h.1m4.9 0h.1m4.9 0h.1"/></svg></span>Reply</a>
-</nav></div>
-</dialog>
-<dialog id="sources" aria-labelledby="sources-heading"><div><div class="dialog-title">
-<h2 id="sources-heading">Sources & scope</h2>
-<button aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div><p>This is one possible path through a cloud chat app using a decoder-only transformer. Local models, network routes, message formats, scheduling and tools vary. The illustrations are conceptual. No proprietary system is being traced.</p><p>The standards and papers explain general mechanisms. Vendor documentation shows specific examples. Links open in a new tab.</p>
-<h3>Your device</h3><div class="refs">
-<a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview" target="_blank" rel="noopener noreferrer">MDN · How HTTP requests work</a>
-<a href="https://developer.mozilla.org/en-US/docs/Web/API/TextEncoder/encode" target="_blank" rel="noopener noreferrer">MDN · TextEncoder and UTF-8</a></div>
-<h3>Internet</h3><div class="refs">
-<a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">IETF · TLS 1.3, RFC 8446</a>
-<a href="https://www.cloudflare.com/learning/network-layer/what-is-routing/" target="_blank" rel="noopener noreferrer">Cloudflare · Network routing</a>
-<a href="https://www.submarinecablemap.com/" target="_blank" rel="noopener noreferrer">TeleGeography · Submarine Cable Map</a></div>
-<h3>Data center</h3><div class="refs">
-<a href="https://datacenters.google/discover-more/photo-gallery/" target="_blank" rel="noopener noreferrer">Google · Inside data centers</a>
-<a href="https://aws.amazon.com/what-is/load-balancing/" target="_blank" rel="noopener noreferrer">AWS · Load balancing</a>
-<a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener noreferrer">Kwon et al. · PagedAttention and LLM serving</a></div>
-<h3>Context</h3><div class="refs">
-<a href="https://huggingface.co/docs/transformers/chat_templating" target="_blank" rel="noopener noreferrer">Hugging Face · Chat templates</a></div>
-<h3>Tokens</h3><div class="refs">
-<a href="https://huggingface.co/learn/llm-course/en/chapter6/5" target="_blank" rel="noopener noreferrer">Hugging Face · Byte-pair encoding</a></div>
-<h3>Inference</h3><div class="refs">
-<a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener noreferrer">Vaswani et al. · Attention Is All You Need</a>
-<a href="https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/" target="_blank" rel="noopener noreferrer">NVIDIA · Prefill and decoding</a>
-<a href="https://huggingface.co/docs/transformers/en/cache_explanation" target="_blank" rel="noopener noreferrer">Hugging Face · Key and value caching</a>
-<a href="https://huggingface.co/docs/transformers/en/main_classes/text_generation" target="_blank" rel="noopener noreferrer">Hugging Face · Generation settings</a></div>
-<h3>Tools</h3><div class="refs">
-<a href="https://platform.openai.com/docs/guides/function-calling" target="_blank" rel="noopener noreferrer">OpenAI · Function calling</a></div>
-<h3>Reply</h3><div class="refs">
-<a href="https://platform.openai.com/docs/guides/streaming-responses" target="_blank" rel="noopener noreferrer">OpenAI · Streaming responses</a></div></div>
-</dialog></body></html>
+  <a class="skip" href="#journey">Skip navigation</a>
+  <header>
+    <div class="top">
+      <a class="brand" href="#click"><img width="36" height="36" src="favicon.svg" alt="">AI Explained</a>
+      <div id="levels" role="group" aria-label="Explanation depth">
+        <button aria-pressed="true">Basic</button><button aria-pressed="false">Intermediate</button><button aria-pressed="false">Advanced</button>
+      </div>
+      <div class="settings">
+        <button id="sources" aria-label="Sources" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg><span>Sources</span></button>
+        <button id="motion" aria-pressed="true" aria-label="Motion" title="Pause motion"><svg viewBox="0 0 24 24"><path d="M3 11v2m4-6v10m5-15v20m5-16v12m4-8v4"/></svg></button>
+      </div>
+    </div>
+    <nav id="route" aria-label="Chapters"></nav>
+  </header>
+  <main id="journey" tabindex="-1">
+    <noscript>This interactive journey needs JavaScript. You can also read the <a href="docs/transcript.md">complete transcript</a>.</noscript>
+  </main>
+  <footer>
+    <div class="paging">
+      <button id="prev" aria-label="Previous step"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="next" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+      <span id="counter"></span>
+    </div>
+    <button id="scroll"><span class="wheel"></span><span id="cue">Scroll to explore</span></button>
+    <button id="map" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>All steps</button>
+  </footer>
+  <dialog aria-labelledby="dialog-title">
+    <div class="modal-head"><h2 id="dialog-title"></h2><button aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <div id="contents"></div>
+  </dialog>
+  <span class="sr" id="status" role="status"></span>
+</body>
+</html>

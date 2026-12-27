@@ -1,21 +1,30 @@
-# AI Explained
+# AI Explained · From click to answer
 
-An interactive trip from Send to the last visible text of an AI reply. A single weather question connects eight chapters. Change the city, unit preference or tool access and follow the consequences. Chapters have shareable fragments such as `#tokens` and `#inference`.
+Follow a question about the weather from the mechanical switch under a mouse button to the pixels of a streamed answer. The experience has 26 stops across eight chapters. Switch between Basic, Intermediate and Advanced anywhere. Each level keeps the complete route.
 
-## Run
+[Product direction](docs/vision.md) · [Reading transcript](docs/transcript.md) · [Evidence and simulation boundaries](SOURCES.md) · [Contribution workflow](AGENTS.md)
 
-Serve the repository root with `python3 -m http.server 8080` and visit http://localhost:8080/. GitHub Pages can serve the root directly. All assets use relative paths. No build, package installation, API keys, tracking or model calls.
+## Try it
 
-Run `node --test` from the root with a current Node.js release. For browser QA, check the chapter menu, source dialog, keyboard navigation, motion toggle, byte merges, attention mask and both reply paths at wide and narrow widths.
+Choose Madrid in the opening message. In Context, set Fahrenheit. The fictional weather result becomes 79°F. Shorten the history to omit that preference and the app defaults to 26°C. Disable the tool and the assistant can no longer cite a current reading.
 
-## Edit
+Scroll, use the left and right arrow keys, or jump through All steps. A URL fragment such as `#dns`, `#gpu` or `#stream` identifies a stop. Experiment state is local to the page and resets on reload.
 
-- `index.html` holds the article, source links, controls and chapter navigation.
-- `css/styles.css` handles layout, scroll-linked transitions and reduced motion.
-- `js/model.js` contains the small byte-pair encoder, softmax calculation and local weather fixtures.
-- `js/app.js` connects the controls and handles progress, dialogs and playback.
-- `art/` contains original AI-generated conceptual illustrations in WebP. Inter is subset locally under the SIL OFL. The monospace face is the original project's IBM Plex Mono.
+## Run locally
 
-## Scope
+From the repository root, run `python3 -m http.server 8080` and open http://localhost:8080/. No build, package installation, API keys, analytics or remote model calls are required. The root is suitable for GitHub Pages. Work directly on main.
 
-Read [Sources and simulation boundaries](SOURCES.md) for what is calculated, what is staged and what varies by provider. Text and technical notes are readable without JavaScript. The experiments require it.
+## Maintain
+
+| File | Responsibility |
+| --- | --- |
+| [story.js](js/story.js) | Chapters, stable step IDs, three explanations per step and per-step citations |
+| [visuals.js](js/visuals.js) | Hardware annotations, SVG diagrams and experiment controls |
+| [model.js](js/model.js) | Local byte-pair encoder, probability calculations and simulated weather |
+| [app.js](js/app.js) | Scroll position, chapter navigation, shared state and playback |
+| [styles.css](css/styles.css) | Art direction, responsive layout and motion preferences |
+| [art](art) | AI-generated conceptual equipment stills, compressed as WebP |
+
+Run `node scripts/transcript.js` after editing the story. Run `node --test` from the root with a current Node.js version. Check direct links, both tool paths, navigation, depth switching, keyboard access, motion preferences and narrow screens in a browser.
+
+Inter and IBM Plex Mono are self-hosted. The immersive experience uses JavaScript. The transcript is a reading alternative.

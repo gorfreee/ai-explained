@@ -1,49 +1,84 @@
-# Sources and simulation boundaries
+# Evidence and simulation boundaries
 
-This is one possible cloud request path. It combines public standards, the transformer literature and examples of provider behavior. The order and location of operations such as authentication, context assembly, tokenization and scheduling vary. The site does not inspect a live service.
+This is one possible cloud request path. Standards describe individual protocols. Vendor guides show specific examples. The Chrome articles are a conceptual architecture walkthrough. The transformer paper introduces attention, while the serving guides cover modern decoder inference. No provider’s private infrastructure or system prompt is reproduced.
 
 ## What runs locally
 
-The app encodes an example JSON request, applies a hand-built byte-pair vocabulary and computes softmax over illustrative scores. The queue is a fixed three-worker teaching model. Attention is shown at word level with a causal mask and illustrative scores. The sampling exercise is independent of the scripted continuation. The lookup reads fictional weather fixtures. The two delivery modes play the same prepared text over four simulated seconds. Neither the route nor the timings are measured.
+The browser calculates UTF-8 byte counts, applies a miniature hand-built byte-pair vocabulary and computes softmax over illustrative scores. Pressing Send starts a local simulation. There is no real service request. Addresses, network errors, server state, vector intensities, attention scores and weather are illustrative. The queue admits three requests per round. The sampling exercise is independent of the scripted answer. Both streaming modes play the same response over four simulated seconds.
 
-## Reading by chapter
+DNS and connection setup can be skipped or overlapped. A DNS query itself needs transport. The local access and routing chapters explain that shared path once. The service can split checks between hosts, assemble inputs iteratively, schedule work differently and perform more than one tool turn. The return stream can overlap generation.
 
-### Your device
+See the [transcript](docs/transcript.md) for per-step references.
 
-- [MDN · How HTTP requests work](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview)
-- [MDN · TextEncoder and UTF-8](https://developer.mozilla.org/en-US/docs/Web/API/TextEncoder/encode)
+## Device
 
-### Internet
+- [Razer · Mechanical contacts and optical switches](https://www.razer.com/newsroom/press-releases/the-razer-viper-elevates-esports-with-optical-switches)
+- [Microsoft · Mouse and keyboard HID clients](https://learn.microsoft.com/en-us/windows-hardware/drivers/hid/keyboard-and-mouse-hid-client-drivers)
+- [Chrome · Input events and hit testing](https://developer.chrome.com/blog/inside-browser-part4)
+- [MDN · The click event](https://developer.mozilla.org/en-US/docs/Web/API/Element/click_event)
+- [MDN · Fetch, bodies and credentials](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
+- [RFC 6265 · HTTP cookies](https://www.rfc-editor.org/rfc/rfc6265)
+- [RFC 9110 · HTTP semantics](https://www.rfc-editor.org/rfc/rfc9110)
 
-- [IETF · TLS 1.3, RFC 8446](https://www.rfc-editor.org/rfc/rfc8446)
-- [Cloudflare · Network routing](https://www.cloudflare.com/learning/network-layer/what-is-routing/)
-- [TeleGeography · Submarine Cable Map](https://www.submarinecablemap.com/)
+## Local network
 
-### Data center
+- [Chromium · Network stack](https://www.chromium.org/developers/design-documents/network-stack/)
+- [Cloudflare · DNS resolution](https://www.cloudflare.com/learning/dns/what-is-dns/)
+- [IBM Redbooks · TCP/IP and wireless LANs](https://www.redbooks.ibm.com/redbooks/pdfs/gg243376.pdf#page=424)
+- [RFC 826 · Address resolution](https://www.rfc-editor.org/rfc/rfc826)
+- [Cloudflare · Routing and IP packets](https://www.cloudflare.com/learning/network-layer/what-is-routing/)
+- [RFC 3022 · Traditional NAT and NAPT](https://www.rfc-editor.org/rfc/rfc3022)
+- [Nokia · Passive optical networks](https://www.nokia.com/asset/f/212651/#page=4)
+- [TeleGeography · Submarine cable map](https://www.submarinecablemap.com/)
 
-- [Google · Inside data centers](https://datacenters.google/discover-more/photo-gallery/)
+## Internet
+
+- [RFC 4271 · Interdomain routing with BGP](https://www.rfc-editor.org/rfc/rfc4271)
+- [Cloudflare · Routing and IP packets](https://www.cloudflare.com/learning/network-layer/what-is-routing/)
+- [TeleGeography · Submarine cable map](https://www.submarinecablemap.com/)
+- [RFC 8446 · TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446)
+- [RFC 9114 · HTTP/3](https://www.rfc-editor.org/rfc/rfc9114)
+- [RFC 9000 · QUIC streams](https://www.rfc-editor.org/rfc/rfc9000)
+- [RFC 9293 · TCP reliability](https://www.rfc-editor.org/rfc/rfc9293)
+
+## Servers
+
+- [RFC 9110 · HTTP semantics](https://www.rfc-editor.org/rfc/rfc9110)
+- [RFC 6265 · HTTP cookies](https://www.rfc-editor.org/rfc/rfc6265)
+- [RFC 6585 · Rate limiting](https://www.rfc-editor.org/rfc/rfc6585)
+- [Google · Data center infrastructure](https://datacenters.google/discover-more/photo-gallery/)
+- [NVIDIA · H100 architecture](https://www.nvidia.com/en-us/data-center/h100/)
 - [AWS · Load balancing](https://aws.amazon.com/what-is/load-balancing/)
-- [Kwon et al. · PagedAttention and LLM serving](https://arxiv.org/abs/2309.06180)
+- [OpenAI API · Conversation state and context windows](https://platform.openai.com/docs/guides/conversation-state)
 
-### Context
+## Context
 
+- [OpenAI API · Message roles and instructions](https://platform.openai.com/docs/guides/prompt-engineering)
 - [Hugging Face · Chat templates](https://huggingface.co/docs/transformers/chat_templating)
-
-### Tokens
-
+- [OpenAI API · Function calling](https://platform.openai.com/docs/guides/function-calling)
+- [OpenAI API · Conversation state and context windows](https://platform.openai.com/docs/guides/conversation-state)
+- [OpenAI API · File search](https://platform.openai.com/docs/guides/tools-file-search)
 - [Hugging Face · Byte-pair encoding](https://huggingface.co/learn/llm-course/en/chapter6/5)
 
-### Inference
+## Inference
 
-- [Vaswani et al. · Attention Is All You Need](https://arxiv.org/abs/1706.03762)
+- [Kwon et al. · PagedAttention and LLM serving](https://arxiv.org/abs/2309.06180)
 - [NVIDIA · Prefill and decoding](https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/)
+- [Vaswani et al. · Attention Is All You Need](https://arxiv.org/abs/1706.03762)
+- [NVIDIA · H100 architecture](https://www.nvidia.com/en-us/data-center/h100/)
 - [Hugging Face · Key and value caching](https://huggingface.co/docs/transformers/en/cache_explanation)
 - [Hugging Face · Generation settings](https://huggingface.co/docs/transformers/en/main_classes/text_generation)
 
-### Tools
+## Tools
 
-- [OpenAI · Function calling](https://platform.openai.com/docs/guides/function-calling)
+- [OpenAI API · Function calling](https://platform.openai.com/docs/guides/function-calling)
+- [vLLM · Automatic prefix caching](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)
 
-### Reply
+## Response
 
-- [OpenAI · Streaming responses](https://platform.openai.com/docs/guides/streaming-responses)
+- [OpenAI API · Streaming responses](https://platform.openai.com/docs/guides/streaming-responses)
+- [MDN · Reading a response stream](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams)
+- [Chrome · Layout, paint and compositing](https://developer.chrome.com/blog/inside-browser-part3)
+- [OpenAI API · Conversation state and context windows](https://platform.openai.com/docs/guides/conversation-state)
+- [MDN · Aborting Fetch and streams](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort)
+- [Hugging Face · Generation settings](https://huggingface.co/docs/transformers/en/main_classes/text_generation)

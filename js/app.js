@@ -1,247 +1,372 @@
 (() => {
   const $ = id => document.getElementById(id);
   const all = selector => [...document.querySelectorAll(selector)];
-  const state = {city:'Tokyo', view:'router', unit:'C', tool:'on', phase:'next', mode:'stream'};
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let motion = !reduced.matches;
-  let frame, played = false;
+  const pad = x => String(x).padStart(2,'0');
+  const html = (id, value) => { $(id).innerHTML = value; };
   const text = (id, value) => { $(id).textContent = value; };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop = matchMedia('(min-width: 801px) and (min-height: 600px)');
+  const state = {city:'Tokyo',unit:'C',tool:'on',link:'wifi',ip:'v4',protocol:'h2',connection:'cold',
+    access:'ok',budget:'full',delivery:'stream'};
+  let current = -1, level = 0, animate = !reduced.matches, running = null, played = false;
+  const route = $('route');
+  const header = document.querySelector('header');
+  const footer = document.querySelector('footer');
+  const dialog = document.querySelector('dialog');
+  const firstIn = ch => story.find(s=>s.chapter===ch);
+  html('route',chapters.map((name,i)=>`<a href="#${firstIn(i).id}">${svg(icons[i])}${name}</a>`).join(''));
+  const links = [...route.children];
+  html('journey',story.map(({id,topic,title,copy},i) => {
+    const tag = i ? 'h2' : 'h1';
+    const [line,accent] = title.split('|');
+    return `<section class="step" id="${id}" tabindex="-1" aria-labelledby="title-${id}">
+      <div class="copy">
+        <div class="eyebrow"><span>${pad(i+1)}</span>${topic}</div>
+        <${tag} id="title-${id}">${line} <em>${accent}</em></${tag}>
+        <p class="description">${copy[0]}</p>
+        ${experiments[id] || ''}
+      </div>
+      <div class="stage"><div class="scene">${visual(id)}</div></div>
+    </section>`;
+  }).join(''));
+  const steps = all('.step');
+  const scenes = all('.scene');
+  const descriptions = all('.description');
+  const levels = [...$('levels').children];
+  const indexFor = hash => story.findIndex(s=>hash==='#'+s.id);
+  const active = () => Math.max(0,current);
 
   function setMotion(value) {
-    motion = value;
-    document.documentElement.classList.toggle('still', !motion);
-    document.documentElement.classList.toggle('enabled', motion);
-    $('motion').setAttribute('aria-pressed', motion);
-    $('motion').title = motion ? 'Pause motion' : 'Enable motion';
-    $('motion').querySelector('span').textContent = motion ? 'Motion on' : 'Motion off';
-    if (!motion && frame) finish();
+    animate = value;
+    document.documentElement.classList.toggle('still', !value);
+    $('motion').setAttribute('aria-pressed', value);
+    $('motion').title = value ? 'Pause motion' : 'Enable motion';
+    if (!value && running) finish();
+    schedule();
   }
-  setMotion(motion);
-  reduced.addEventListener('change', e => setMotion(!e.matches));
-  $('motion').onclick = () => setMotion(!motion);
+  $('motion').onclick = () => setMotion(!animate);
+  reduced.addEventListener('change',e=>setMotion(!e.matches));
+  levels.forEach((button,i)=>button.onclick=()=>{
+    level = i;
+    const index = active();
+    const relative = steps[index].getBoundingClientRect().top;
+    levels.forEach((b,j)=>b.setAttribute('aria-pressed', i===j));
+    descriptions.forEach((el,j)=>el.textContent=story[j].copy[level]);
+    window.scrollBy({top:steps[index].getBoundingClientRect().top-relative,behavior:'instant'});
+    text('status',button.textContent+' explanation. '+descriptions[index].textContent);
+    schedule();
+  });
 
-  for (const button of all('[data-open]')) {
-    button.onclick = () => $(button.dataset.open).showModal();
+  function openPanel(kind) {
+    const map = kind === 'map';
+    const index = active();
+    text('dialog-title',map ? 'All steps' : 'Sources & scope');
+    const references = keys => keys.map(k=>`<a target="_blank" rel="noopener noreferrer" href="${sources[k][1]}">${sources[k][0]}</a>`).join('');
+    let output = '';
+    if (!map) output = `<p>One possible cloud chat session, starting in Chrome on a desktop. The sequence, equipment and prompts are illustrative. No live assistant or weather provider receives your message.</p>
+      <p>Standards describe protocols. Vendor guides show specific implementations. The scores, timings, addresses and weather are examples. The byte counts, merges and softmax calculations run locally.</p>
+      <h3>This step · ${story[index].topic}</h3>${references(story[index].refs)}`;
+    chapters.forEach((name,i)=>{
+      output += '<h3>'+name+'</h3>';
+      const group = story.filter(s=>s.chapter===i);
+      output += map ? group.map(s=>{
+        const j=story.indexOf(s);
+        return `<a href="#${s.id}" ${index===j?'aria-current="step"':''}><span>${pad(j+1)}</span>${s.topic}</a>`;
+      }).join('') : references([...new Set(group.flatMap(s=>s.refs))]);
+    });
+    html('contents',output);
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    if (map) dialog.querySelector('[aria-current]').scrollIntoView({block:'center',behavior:'instant'});
   }
-  for (const dialog of all('dialog')) {
-    dialog.querySelector('button').onclick = () => dialog.close();
-    dialog.onclick = e => {
-      if (e.target === dialog || e.target.closest('a')) dialog.close();
-    };
-  }
+  $('sources').onclick = ()=>openPanel('sources');
+  $('map').onclick = $('review').onclick = ()=>openPanel('map');
+  dialog.querySelector('button').onclick = ()=>dialog.close();
+  dialog.onclick = e=>{if(e.target===dialog)dialog.close();};
 
+  function jump(index,instant=false) {
+    if (!steps[index]) return;
+    if (dialog.open) dialog.close();
+    const el = steps[index];
+    const delta = el.getBoundingClientRect().top-header.offsetHeight;
+    const far = Math.abs(delta)>innerHeight*1.65;
+    el.focus({preventScroll:true});
+    window.scrollBy({top:delta,behavior:!instant && animate && !far ? 'smooth':'instant'});
+    history.replaceState(null,'','#'+el.id);
+    schedule();
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[href^="#"]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const index = indexFor(a.hash);
+    if (index!==-1) { e.preventDefault(); jump(index); }
+  });
+  document.addEventListener('keydown',e=>{
+    if (dialog.open || e.altKey || e.metaKey || e.ctrlKey || e.target.matches('input,select,textarea')) return;
+    if (['ArrowLeft','ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      jump(active()+(e.key==='ArrowRight'?1:-1));
+    }
+  });
+  $('prev').onclick = ()=>jump(active()-1);
+  $('next').onclick = ()=>jump(active()+1);
+  $('scroll').onclick = ()=>jump((active()+1)%story.length);
+
+  // The actual document remains scrollable. Only scenes near the viewport are pinned.
+  let pending = false;
+  function schedule() {
+    if (pending) return;
+    pending=true;
+    requestAnimationFrame(track);
+  }
+  function track() {
+    pending=false;
+    const top=header.offsetHeight;
+    const height=innerHeight-top-footer.offsetHeight;
+    const center=top+height/2;
+    const rects=steps.map(s=>s.getBoundingClientRect());
+    let index=0;
+    rects.forEach((r,i)=>{
+      if (r.top<=center) index=i;
+      if (r.bottom < -height || r.top > innerHeight+height) return;
+      const offset = center-r.top-r.height/2;
+      const progress = Math.max(-1,Math.min(1,offset/r.height));
+      const pin = desktop.matches && r.height<=height+8 && animate;
+      const opacity = pin ? Math.min(1, Math.max(0,(.58-Math.abs(progress))*3.85)) : 1;
+      const scene=scenes[i];
+      scene.style.opacity=opacity;
+      scene.style.transform=pin ? `translate3d(0,${offset*.92}px,0) scale(${1+progress*.27})` : '';
+
+    });
+    if (current!==index) {
+      current=index;
+      const ch=story[index].chapter;
+      steps.forEach((s,i)=>s.classList.toggle('active',i===index));
+      links.forEach((a,i)=>{
+        if (ch===i) a.setAttribute('aria-current','step');
+        else a.removeAttribute('aria-current');
+        a.classList.toggle('past',i<ch);
+      });
+      const link=links[ch];
+      const left = link.getBoundingClientRect().left;
+      if (left<0 || left+link.offsetWidth>innerWidth) route.scrollBy({left:left+(link.offsetWidth-innerWidth)/2,behavior:animate?'smooth':'instant'});
+      $('prev').disabled=!index;
+      $('next').disabled=index===story.length-1;
+      html('counter','<b>'+pad(index+1)+'</b> / '+story.length);
+      text('cue',index===story.length-1?'Back to start':'Scroll to explore');
+      if (index!==0 || location.hash) history.replaceState(null,'','#'+story[index].id);
+    }
+    const position = index+Math.max(0,Math.min(1,(top-rects[index].top)/rects[index].height));
+    footer.style.setProperty('--progress',index===story.length-1?1:position/(story.length-1));
+    if(story[index].id==='stream' && !played && $('answer').getBoundingClientRect().top < innerHeight*.82) {
+      animate ? play() : finish();
+    }
+  }
+  addEventListener('scroll',schedule,{passive:true});
+  addEventListener('resize',schedule);
+  new ResizeObserver(schedule).observe($('journey'));
+
+  // Network branch experiments
+  const timers = new Map();
+  function sequence(key,fn,ms) {
+    clearTimeout(timers.get(key));
+    timers.set(key,setTimeout(fn,ms));
+  }
+  $('press').onclick=()=>{
+    $('pulse').classList.remove('play');
+    void $('pulse').getBoundingClientRect();
+    $('pulse').classList.add('play');
+    text('report','Button 1 = down · HID bit 1');
+    sequence('input',()=>text('report','Button 1 = up · HID bit 0 · delivered to Chrome'),850);
+  };
+  $('dispatch').onclick=()=>{
+    $('chrome').classList.remove('run');
+    void $('chrome').offsetHeight;
+    $('chrome').classList.add('run');
+    text('dispatch','Click handled · replay');
+  };
   function network() {
-    const router = state.view === 'router';
-    text('network-label', router ? 'Router · in transit' : 'Service · after decryption');
-    text('payload', router ? 'Encrypted content' : journey.question(state.city));
-    text('network-note', router ? 'Visible here: destination IP address, packet size and timing.' : 'The service can read the message to process your request.');
+    const warm=state.connection==='warm';
+    html('dns-route',diagram([['Chrome',0],['DNS',2],[warm?'Live stream':'IP address',3]],warm,false));
+    html('ip-route',diagram([['Computer',0],['Gateway',1],['ISP',2]],false,false));
+    html('resolution',warm ? rows([['Connection pool','Open HTTPS connection'],['DNS','No fresh query required'],['Next','Send on an existing stream-capable connection']]) :
+      rows([['Hostname','chat.example'],['Resolver','Cache miss · follow DNS referrals'],['Example result','203.0.113.8']]));
+    $('wifi').classList.toggle('wired',state.link==='wired');
+    text('radio',state.link==='wifi'?'802.11 · Radio to access point':'Ethernet · A cable replaces the radio hop');
+    html('mapping',state.ip==='v4'?rows([['Your computer','192.168.1.7 : 51300'],['Router after NAT','198.51.100.4 : 62010'],['Destination','203.0.113.8 : 443']]):
+      rows([['Your computer','2001:db8:1::7'],['Routed source · unchanged','2001:db8:1::7'],['Destination','2001:db8:2::8']]));
+    html('stack',flow(state.protocol==='h2'?['HTTP/2','TLS','TCP','IP']:['HTTP/3','QUIC + TLS','UDP','IP']));
+    text('transport',warm?'Reusing a connection skips a new handshake. Showing the selected protocol stack.':state.protocol==='h2'?'TCP connects, then TLS protects the HTTP stream.':'QUIC integrates the secure handshake and provides reliable streams over UDP.');
+    const failed=state.access==='expired', limited=state.access==='limited';
+    html('checks',rows([['Session',failed?'Expired':'Signed in'],['Chat access',failed?'Skipped':'Allowed'],['Result',failed?'401 · Sign in again':limited?'429 · Try later':'Accepted · Forward to app']]));
   }
+  const ranges = missing=>html('ranges',[1,2,3,4].map(n=>`<span style="--i:${n}" class="${missing&&n===2?'lost':''}">${missing&&n===2?'×':pad(n)}</span>`).join(''));
+  ranges(false);
+  text('recovery','All four ranges received in order.');
+  $('loss').onclick=()=>{
+    ranges(true);
+    text('recovery','Range 02 missing. Later bytes are waiting…');
+    sequence('loss',()=>{ranges(false);text('recovery','Range 02 retransmitted. Ordered delivery resumes.');},1800);
+  };
+  let offline=false;
+  $('reroute').onclick=()=>{
+    offline=!offline;
+    text('servers',offline?'A offline · B handling 5 · C handling 3 · choose C':'A handling 2 · B handling 5 · C handling 3 · choose A');
+    text('reroute',offline?'Restore server A':'Take a server offline');
+  };
+  text('servers','A handling 2 · B handling 5 · C handling 3 · choose A');
 
-  $('jobs').oninput = () => {
-    const ahead = Number($('jobs').value);
-    const rounds = Math.floor(ahead / 3);
-    text('ahead', ahead);
-    $('queue').innerHTML = Array.from({length:12}, (_, i) =>
-      `<span class="${i < ahead ? 'busy' : i === ahead ? 'mine' : ''}">${i === ahead ? 'You' : ''}</span>`).join('');
-    text('wait', rounds === 0 ? 'You’re in the first group. No waiting.' :
-      `You’re in group ${rounds+1}. You wait ${rounds} ${rounds === 1 ? 'round' : 'rounds'} before work starts.`);
+  // Experiments use only predefined text and numeric values.
+  $('merge').oninput=()=>{
+    const limit=Number($('merge').value);
+    const message=journey.question(state.city);
+    const tokens=journey.tokenize(message,limit);
+    text('merge-value',limit+' / '+journey.ruleCount);
+    html('pieces',tokens.map(t=>`<span><b>${t.label}</b>${t.id}</span>`).join(''));
+    text('count',tokens.length+' tokens · '+journey.encode(message).length+' bytes');
+    schedule();
+  };
+  $('jobs').oninput=()=>{
+    const n=Number($('jobs').value);
+    text('jobs-value',n);
+    html('batch',Array.from({length:12},(_,i)=>`<span style="--i:${i}" class="${i===n?'mine':i<n?'taken':''}">${i===n?'Yours':i<n?'Busy':'Free'}</span>`).join(''));
+    text('wait','Your request starts in round '+(1+Math.floor(n/3))+'.');
   };
   $('jobs').oninput();
-
-  $('merge').max = journey.ruleCount;
-  $('merge').value = journey.ruleCount;
-  $('merge').oninput = () => {
-    const limit = Number($('merge').value);
-    const pieces = journey.tokenize(journey.question(state.city), limit);
-    text('merges', limit + ' / ' + journey.ruleCount);
-    $('pieces').innerHTML = pieces.map(({label,id}) =>
-      `<span><b>${label}</b>${id}</span>`).join('');
-    text('count', pieces.length + ' tokens · ' + journey.encode(journey.question(state.city)).length + ' bytes');
-    text('reset-merge', limit ? 'Start with bytes' : 'Apply all merges');
+  $('vectors').onclick=()=>{
+    const expanded=$('gpu').classList.toggle('expanded');
+    $('embedding').hidden=!expanded;
+    $('vectors').setAttribute('aria-expanded',expanded);
+    text('vectors',expanded?'Show processor':'Look inside prefill');
+    schedule();
   };
-  $('reset-merge').onclick = () => {
-    $('merge').value = Number($('merge').value) ? 0 : journey.ruleCount;
-    $('merge').oninput();
-  };
-
-  function bars(names, probabilities) {
-    return names.map((name,i) => {
-      const percent = (probabilities[i] ?? 0) * 100;
-      return `<div class="bar"><code>${name}</code><span><i style="width:${percent}%"></i></span>${i >= probabilities.length ? 'masked' : percent.toFixed(1)+'%'}</div>`;
+  function bars(names,weights) {
+    return names.map((label,i)=>{
+      const pct=(weights[i]??0)*100;
+      return `<div class="bar"><span>${label}</span><i><b style="width:${pct}%"></b></i>${i>=weights.length?'masked':pct.toFixed(1)+'%'}</div>`;
     }).join('');
   }
-
-  let openings, probabilities;
-  $('temp').oninput = () => {
-    const temp = Number($('temp').value);
-    const enabled = state.tool === 'on';
-    openings = enabled ? ['[call]', 'I', 'Let'] : ['I', 'Sorry', 'The'];
-    probabilities = journey.softmax([2.5, 1.4, 0.6], temp);
-    $('scores').innerHTML = bars(openings, probabilities);
-    text('temperature',temp.toFixed(1));
-    text('draw','');
-    text('model-note', (enabled ? '[call] stands for a tool request. ' : 'No tool is offered. ') +
-      'Higher settings spread the odds. Sampling here doesn’t change the scripted journey.');
-  };
-  $('sample').onclick = () => {
-    let r = Math.random();
-    const i = probabilities.findIndex(p => (r -= p) <= 0);
-    text('draw', 'Picked ' + openings[i < 0 ? openings.length-1 : i]);
-  };
   function attention() {
-    const labels = ['What’s','the','weather','in',state.city];
-    const scores = [[1],[1,1],[1.5,0,2],[0,0,2,1],[0.2,0,2.1,1,1.8]];
-    const select = i => {
-      [...$('positions').children].forEach((el,j) => el.setAttribute('aria-pressed', i === j));
-      $('weights').innerHTML = bars(labels, journey.softmax(scores[i]));
-    };
-    $('positions').replaceChildren(...labels.map((label,i) => {
-      const button = document.createElement('button');
-      button.textContent = label;
-      button.onclick = () => select(i);
+    const labels=['What’s','the','weather','in',state.city];
+    const logits=[[1],[1,.2],[1.5,0,2],[0,0,2,1],[.2,0,2.1,1,1.8]];
+    function select(i) {
+      [...$('words').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
+      html('weights',bars(labels,journey.softmax(logits[i])));
+    }
+    $('words').replaceChildren(...labels.map((label,i)=>{
+      const button=document.createElement('button');
+      button.textContent=label;
+      button.onclick=()=>select(i);
       return button;
     }));
     select(2);
   }
-
+  let candidates, probabilities;
+  $('temp').oninput=()=>{
+    candidates=state.tool==='on'?['[call]','I','Let']:['I','Sorry','The'];
+    probabilities=journey.softmax([2.5,1.4,.6],Number($('temp').value));
+    text('temp-value',Number($('temp').value).toFixed(1));
+    html('scores',bars(candidates,probabilities));
+    text('picked','Try sampling several times.');
+  };
+  let draws=0;
+  $('sample').onclick=()=>{
+    let r=Math.random();
+    const i=probabilities.findIndex(p=>(r-=p)<=0);
+    text('picked','Draw '+(++draws)+' · '+candidates[i<0?2:i]);
+  };
+  const response = ()=>journey.reply({...state,unit:state.budget==='short'?'C':state.unit});
   function updatePath() {
-    const {city, unit, tool} = state;
-    const message = journey.question(city);
-    const body = {conversation:'demo', message};
-    all('.question').forEach(el => el.textContent = message);
-    text('body',JSON.stringify(body));
-    text('bytes',journey.encode(JSON.stringify(body)).length+' bytes');
-    network();
-    text('pref', 'Use ' + (unit === 'C' ? 'Celsius' : 'Fahrenheit') + ', please.');
-    $('schema').hidden = tool === 'off';
+    const message=journey.question(state.city);
+    all('.question').forEach(el=>el.textContent=message);
+    const body=JSON.stringify({chat:'demo',message});
+    text('body',body);
+    text('bytes',journey.encode(body).length+' bytes');
+    const pref='Use '+(state.unit==='C'?'Celsius':'Fahrenheit')+', please.';
+    const enabled=state.tool==='on', short=state.budget==='short';
+    html('prompt',rows([['System','Never invent a weather report.'],['Developer','Use Celsius unless asked otherwise.'],['Earlier user',pref],['Tools',enabled?'weather(city)':'None'],['User',message]]));
+    html('history',rows([['Older preference',short?'Omitted · '+pref:pref],['Current question',message],['Units for the answer',short?'Default · Celsius':state.unit==='C'?'Celsius':'Fahrenheit']]));
     $('merge').oninput();
     $('temp').oninput();
     attention();
-    const {reading, sky} = journey.lookup(city, unit);
-    const steps = tool === 'on' ? [
-      ['Model requests a call',`weather("${city}")`],
-      ['App runs an approved lookup',`${city} · ${reading} · ${sky}`],
-      ['Result joins the context','The model can now cite the report.']
-    ] : [
-      ['Model receives the question', message],
-      ['No lookup available','There is no current report in the context.'],
-      ['Reply from existing context','The assistant should acknowledge the gap.']
-    ];
-    $('lookup').innerHTML = steps.map(([title,copy]) => `<div><small>${title}</small>${copy}</div>`).join('');
-    resetReply();
+    html('embedding',matrix(journey.tokenize(message)));
+    const {reading,sky}=journey.lookup(state.city,short?'C':state.unit);
+    html('tool-route',diagram(enabled ? [['Model',5],['App',3],['Weather',6]] : [['Model',5],['No tool',6],['Reply',7]],!enabled,enabled));
+    html('lookup',enabled?rows([['Model requests','weather("'+state.city+'")'],['App checks','Allowed city · approved tool'],['Tool returns',reading+' · '+sky]]):
+      rows([['Tool list','Empty'],['Lookup','Skipped'],['Evidence','No current reading available']]));
+    html('turn',rows([['User',message],['Tool result',enabled?reading+' · '+sky:'No report'],['Assistant',response()]]));
+    text('final',response()+' (Simulation)');
+    resetPlayback();
   }
-
-  function stop() {
-    cancelAnimationFrame(frame);
-    frame = null;
-    $('finish').hidden = true;
+  $('change').onclick=()=>{
+    const cities=['Tokyo','Madrid','London'];
+    state.city=cities[(cities.indexOf(state.city)+1)%cities.length];
+    updatePath();
+    text('status',journey.question(state.city));
+  };
+  function refreshOptions() {
+    all('[data-key]').forEach(button=>button.setAttribute('aria-pressed',state[button.dataset.key]===button.dataset.value));
   }
-  function resetReply() {
-    stop();
-    played = false;
-    text('answer','Ready to reply.');
-    text('accessible','Ready to reply.');
-    text('timing','Example duration · 4 seconds');
-    text('play','Play reply');
-    $('progress').value = 0;
-  }
-  function finish() {
-    stop();
-    played = true;
-    const answer = journey.reply(state);
-    text('answer',answer);
-    text('accessible',answer);
-    $('progress').value = 1;
-    text('timing',state.mode === 'stream' ? 'First text at 0.4 s · complete at 4 s' : 'All text at 4 s · complete at 4 s');
-    text('play','Replay reply');
-  }
-  function play() {
-    if (frame) {
-      stop();
-      text('play','Restart reply');
-      $('finish').hidden = false;
-      text('accessible','Playback stopped.');
-      return;
-    }
-    resetReply();
-    played = true;
-    const start = performance.now();
-    const answer = journey.reply(state);
-    $('finish').hidden = false;
-    text('play','Stop playback');
-    let previousChunk = -1;
-    const tick = now => {
-      const elapsed = now - start;
-      if (elapsed >= 4000) return finish();
-      const chunk = Math.floor(elapsed / 400);
-      $('progress').value = elapsed / 4000;
-      if (chunk !== previousChunk) {
-        text('answer', state.mode === 'stream' && chunk ? answer.slice(0, Math.ceil(answer.length * chunk / 10)) : 'Waiting for text…');
-        previousChunk = chunk;
-      }
-      const timing = (elapsed/1000).toFixed(1)+' s of 4 s';
-      if ($('timing').textContent !== timing) text('timing', timing);
-      frame = requestAnimationFrame(tick);
-    };
-    tick(start);
-  }
-  $('play').onclick = play;
-  $('finish').onclick = finish;
-
-  for (const key of Object.keys(state)) {
-    const buttons = all('[data-'+key+']');
-    for (const button of buttons) button.onclick = () => {
-      state[key] = button.dataset[key];
-      buttons.forEach(el => el.setAttribute('aria-pressed', el.dataset[key] === state[key]));
-      if (key === 'view') network();
-      else if (key === 'phase') {
-        $('next').hidden = state.phase !== 'next';
-        $('attention').hidden = !$('next').hidden;
-      } else if (key === 'mode') {
-        resetReply();
-        play();
-      } else updatePath();
-    };
-  }
-  updatePath();
-
-  const feedback = [
-    'Training can teach the model how to describe weather, but it can’t supply a fresh observation. Try again.',
-    'Exactly. The tool supplied the reading. The model used that result to write the reply.',
-    'The tokenizer only changes how the text is represented. Try again.'
-  ];
-  all('#quiz button').forEach((el,i,buttons) => el.onclick = () => {
-    buttons.forEach(button => button.setAttribute('aria-pressed', el === button));
-    text('feedback',feedback[i]);
+  all('[data-key]').forEach(b=>b.onclick=()=>{
+    const {key,value}=b.dataset;
+    state[key]=value;
+    refreshOptions();
+    if (key==='delivery') { resetPlayback(); play(); }
+    else if (['unit','tool','budget'].includes(key)) updatePath();
+    else network();
+    schedule();
   });
 
-  const chapters = all('.chapter');
-  const route = document.querySelector('.route');
-  const header = document.querySelector('header');
-  const links = all('.route a');
-  let current = -2, scheduled = false;
-  function track() {
-    scheduled = false;
-    const y = Math.max(innerHeight * 0.48, route.getBoundingClientRect().height + header.offsetHeight + 8);
-    const index = chapters.reduce((latest,el,i) => el.getBoundingClientRect().top <= y ? i : latest,-1);
-    if (index !== current) {
-      current = index;
-      links.forEach((link,i) => {
-        if (index === i) link.setAttribute('aria-current','step');
-        else link.removeAttribute('aria-current');
-        link.classList.toggle('past',i < index);
-      });
-      route.classList.toggle('active', index >= 0);
-    }
-    if (index === 7 && !played && $('answer').getBoundingClientRect().top < innerHeight * .85) {
-      motion ? play() : finish();
-    }
+  function resetPlayback() {
+    cancelAnimationFrame(running);
+    running=null;
+    played=false;
+    $('progress').value=0;
+    text('answer','Ready for the first bytes.');
+    text('timing','Simulated duration · 4 seconds');
+    text('play','Play reply');
   }
-  function schedule() {
-    if (!scheduled) requestAnimationFrame(track);
-    scheduled = true;
+  function finish() {
+    cancelAnimationFrame(running);
+    running=null;
+    played=true;
+    $('progress').value=1;
+    text('answer',response());
+    text('timing',state.delivery==='stream'?'First text at 0.4 s · finished at 4 s':'All text appears at 4 s');
+    text('play','Replay');
   }
-  addEventListener('scroll', schedule, {passive:true});
-  addEventListener('resize', schedule);
-  track();
+  function play() {
+    if(running) {
+      cancelAnimationFrame(running);
+      running=null;
+      text('play','Restart');
+      return;
+    }
+    const start=performance.now(), answer=response();
+    played=true;
+    text('play','Stop');
+    let previous=-1;
+    function frame(now) {
+      const elapsed=now-start;
+      if(elapsed>=4000) return finish();
+      const chunk=Math.floor(elapsed/400);
+      if (previous!==chunk) {
+        text('answer',state.delivery==='stream' && chunk ? answer.slice(0,Math.ceil(answer.length*chunk/10)):'Waiting for text…');
+        text('timing',(chunk*.4).toFixed(1)+' s of 4 s');
+        previous=chunk;
+      }
+      $('progress').value=elapsed/4000;
+      running=requestAnimationFrame(frame);
+    }
+    frame(start);
+  }
+  $('play').onclick=play;
+  $('finish').onclick=finish;
+  refreshOptions();
+  updatePath();
+  network();
+  setMotion(animate);
+  const start=indexFor(location.hash);
+  if (start>=0) jump(start,true);
+  document.fonts.ready.then(schedule);
 })();

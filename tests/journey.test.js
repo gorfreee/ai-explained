@@ -41,13 +41,35 @@ test('sampling normalizes weights and flattens them at higher temperatures', () 
   assert.ok(peak[0] > peak[1] && peak[1] > peak[2]);
 });
 
-test('navigation, controls and local assets resolve from the project root', () => {
-  const html = fs.readFileSync('index.html','utf8');
-  const js = fs.readFileSync('js/app.js','utf8');
-  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
-  assert.equal(new Set(ids).size, ids.length);
-  for (const [,id] of [...html.matchAll(/(?:href="#|data-open="|for="|aria-labelledby=")([^"]+)"/g), ...js.matchAll(/(?:\$|text)\('([\w-]+)'/g)]) {
-    assert.ok(ids.includes(id), id);
+const {chapters,story,sources} = require('../js/story.js');
+const {transcript,bibliography} = require('../scripts/transcript.js');
+const vm = require('node:vm');
+
+test('each step offers three explanations and traceable sources', () => {
+  assert.equal(story.length,26);
+  assert.deepEqual([...new Set(story.map(s=>s.chapter))],chapters.map((_,i)=>i));
+  for (const step of story) {
+    assert.equal(new Set(step.copy).size,3);
+    assert.ok(step.copy.every(s=>s.length>60));
+    assert.ok(step.refs.length);
+    for(const key of step.refs) assert.equal(new URL(sources[key][1]).protocol,'https:');
   }
-  for (const [,file] of html.matchAll(/(?:src|href)="(?!https:|#)([^"]+)"/g)) assert.ok(fs.existsSync(file),file);
+  assert.equal(fs.readFileSync('docs/transcript.md','utf8'),transcript());
+  assert.equal(fs.readFileSync('SOURCES.md','utf8'),bibliography());
+});
+
+test('each stop has a visual, unique controls, resolvable local assets and links', () => {
+  const read = path=>fs.readFileSync(path,'utf8');
+  const scope=vm.createContext({journey:require('../js/model.js')});
+  vm.runInContext(read('js/visuals.js'),scope);
+  let page=read('index.html');
+  for(const s of story) {
+    const scene=scope.visual(s.id);
+    assert.ok(scene.length>0,s.id);
+    page+='<section id="'+s.id+'">'+scene+vm.runInContext('experiments["'+s.id+'"] || ""',scope)+'</section>';
+  }
+  const ids=[...page.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(ids).size,ids.length);
+  for(const [,id] of page.matchAll(/(?:href="#|for="|aria-labelledby=")([^"]+)"/g)) assert.ok(ids.includes(id),id);
+  for(const [,file] of page.matchAll(/(?:src|href)="(?!https:|#)([^"]+)"/g)) assert.ok(fs.existsSync(file),file);
 });
