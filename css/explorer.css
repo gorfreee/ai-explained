@@ -1,4 +1,5 @@
 [hidden]{display:none!important}
+#status{position:fixed;left:0;top:0}
 :root{--aside:clamp(15.5rem,19vw,22rem)}
 html:has([data-view=map]),html:has([data-view=focus]){scroll-snap-type:none}
 .top{display:grid;grid-template-columns:1fr auto 1fr}
@@ -17,7 +18,7 @@ html:has([data-view=map]),html:has([data-view=focus]){scroll-snap-type:none}
 #sources:hover{color:var(--lime)}
 #overview-link{gap:.52rem}
 #overview-link svg{color:var(--lime)}
-#map{height:100dvh;padding-top:var(--top);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;
+#map{height:100dvh;padding-top:var(--top);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;
  background:radial-gradient(ellipse at 50% 40%,#111a2288,transparent 70%),#080b0f}
 #inks,.inks{width:0;height:0;position:absolute}
 .intro{padding:clamp(1.25rem,3.8vh,3.8rem) var(--side) .8rem;justify-content:space-between;gap:1rem}
@@ -32,7 +33,7 @@ html:has([data-view=map]),html:has([data-view=focus]){scroll-snap-type:none}
  background:radial-gradient(circle,#9bb4cc24 .8px,transparent 1px) center/23px 23px;
  mask-image:linear-gradient(transparent,#000 4%,#000 98%,transparent);user-select:none;outline-offset:-4px}
 #world{--zoom:1;width:calc(100% * var(--zoom));height:calc(100% * var(--zoom));position:relative;
- min-width:calc(745px * var(--zoom));min-height:calc(415px * var(--zoom));container-type:size;margin:auto;max-width:calc(2000px * var(--zoom))}
+ min-width:calc(745px * var(--zoom));min-height:calc(363px * var(--zoom));container-type:size;margin:auto;max-width:calc(2000px * var(--zoom))}
 #circuit,#nodes{position:absolute;inset:0;width:100%;height:100%}
 #circuit{stroke-linecap:round;stroke-linejoin:round;stroke-width:1.35}
 #circuit .halo{stroke:#bfff4010;stroke-width:10}
@@ -53,7 +54,7 @@ html:has([data-view=map]),html:has([data-view=focus]){scroll-snap-type:none}
 .place,.sub{position:absolute;width:max-content;left:50%;transform:translateX(-50%);line-height:1.25;white-space:nowrap;letter-spacing:-.03em}
 .place{top:101%;display:flex;align-items:center;gap:.5em;font-size:clamp(calc(.96rem * var(--zoom)),1.54cqw,calc(1.6rem * var(--zoom)));font-weight:700}
 .place small,#tree small{font:.76em var(--mono);letter-spacing:0;color:var(--lime)}
-.sub{top:calc(101% + 1.65em);font-size:clamp(calc(.8rem * var(--zoom)),1.05cqw,calc(1.2rem * var(--zoom)));color:#a6afb9;letter-spacing:-.01em}
+.sub{top:calc(101% + 1.8em);font-size:clamp(calc(.8rem * var(--zoom)),1.05cqw,calc(1.2rem * var(--zoom)));color:#a6afb9;letter-spacing:-.01em}
 .stop[aria-current] .place{color:var(--lime)}
 .no-tool .stop:nth-child(7) .landmark{opacity:.55}
 #tour{gap:clamp(1rem,2.7vw,3rem);background:#0d1116;border-top:1px solid #262f38;padding:1.1rem var(--side) calc(1.1rem + env(safe-area-inset-bottom));min-height:6.7rem}
@@ -141,7 +142,7 @@ details[open] svg,summary:hover,#zoom-back,#tree a[aria-current],#tree a:hover{c
  #overview-link{font-size:.88rem;gap:.3rem}
 }
 @media(max-width:759px){
- #world{min-width:100%;min-height:calc(480px * var(--zoom))}
+ #world{min-width:100%;min-height:calc(425px * var(--zoom))}
  .stop{--size:min(35cqw,15cqh)}
  .place{font-size:clamp(calc(.85rem * var(--zoom)),3.3cqw,calc(1.12rem * var(--zoom)))}
  .sub{font-size:clamp(calc(.72rem * var(--zoom)),2.65cqw,calc(.9rem * var(--zoom)))}
@@ -171,9 +172,12 @@ details[open] svg,summary:hover,#zoom-back,#tree a[aria-current],#tree a:hover{c
 }
 @media(max-width:370px){
  #views svg,#inspect svg,#all-steps svg{display:none}
- #watch{min-width:6.45rem}
+ #tour{padding-inline:3vw;column-gap:.25rem}
+ #watch{min-width:5.7rem;font-size:.78rem;gap:.22rem}
+ #inspect{padding-inline:.65rem}
+ .controls{gap:.15rem}
  #levels button{padding-inline:.48rem}
- .zoom button{width:1.64rem}
+ .zoom button{width:1.82rem}
  .sub{font-size:calc(.66rem * var(--zoom))}
  .place{font-size:calc(.8rem * var(--zoom))}
 }
@@ -204,13 +208,32 @@ details[open] svg,summary:hover,#zoom-back,#tree a[aria-current],#tree a:hover{c
  [data-view=read] #overview-link{margin-inline:0}
 }
 @media(max-width:759px) and (max-height:770px){
- #world{min-height:calc(388px * var(--zoom))}
+ #world{min-height:calc(292px * var(--zoom))}
  .sub{display:none}
- .stop{--size:min(29cqw,16cqh)}
+ .stop{--size:min(29cqw,15cqh)}
  .intro p{display:none}
  .intro{padding-bottom:.8rem}
 }
 @media(max-width:759px) and (min-height:771px){
- .intro p{font-size:0}
- .intro p:after{content:"Choose a chapter or play the whole route.";font-size:.8rem}
+ .intro p{font-size:.8rem}
+}
+@media(max-width:759px) {
+ .intro p span:first-child{display:none}
+}
+@media(min-width:760px) {
+ .intro p span:last-child{display:none}
+}
+@media(min-width:760px) and (max-width:1000px){
+ #tour{gap:1rem}
+ #levels button{padding-inline:.55rem}
+}
+@media(min-width:801px) and (max-width:900px){
+ #scroll{display:none}
+}
+@media(max-height:650px) and (min-width:760px){
+ .intro p{display:none}
+ .stop{--size:min(16cqw,28cqh)}
+}
+@media(max-width:759px) and (min-height:771px) and (max-height:820px) {
+ .stop{--size:min(33cqw,14cqh)}
 }

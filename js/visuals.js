@@ -91,7 +91,7 @@ function panel(id) {
     case 'cpu': return instrument('Inside your computer',`
       <svg class="bus" id="bus" data-event="0" viewBox="0 0 480 262" role="img" aria-label="USB controller writes to RAM, signals the CPU, and the CPU reads from RAM">
         <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="#cdff49" stroke="none" d="M0 0L6 3 0 6Z"/></marker></defs>
-        ${['M100 169V86H177','M131 201H346','M380 169V86H303'].map((d,i)=>`<g class="transfer t${i}">${signal(d)}</g>`).join('')}
+        ${['M100 169V86H177','M131 201H346','M303 86H380V169'].map((d,i)=>`<g class="transfer t${i}">${signal(d)}</g>`).join('')}
         ${[[240,83,'RAM','Button = 1'],[72,202,'USB','Controller'],[408,202,'CPU','Driver code']].map(([x,y,a,b])=>`
           <g transform="translate(${x} ${y})">
           ${Array.from({length:10},(_,i)=>`<path d="M${-45+i*10} -42v84" stroke="#64727a" stroke-width="4"/>`).join('')}

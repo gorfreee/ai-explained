@@ -8,7 +8,7 @@ const atlasArt = (() => {
       glass:['#8db03d','#354921','#1a2c15'], rim:['#96a4ad','#434d58','#8c9da7']
     }).map(([id,colors])=>`<linearGradient id="${id}" x2="0.8" y2="1">${colors.map((c,i)=>`<stop offset="${i/2}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('')}
     <radialGradient id="orb" cx=".35" cy=".2" r=".8"><stop stop-color="#637481"/><stop offset=".6" stop-color="#253340"/><stop offset=".91" stop-color="#09141e"/><stop offset="1" stop-color="#344b55"/></radialGradient>
-    <pattern id="vents" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#060b10"/></pattern>
+    <pattern id="vents" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#303941" stroke="none"/><circle cx="2" cy="2" r="1.1" stroke="none" fill="#060b10"/></pattern>
     <pattern id="keys" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="8" height="8" rx="1" fill="#0b1014" stroke="#66747c" stroke-width=".6"/></pattern>
   </defs></svg>`;
   const led = (x,y,r=2)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#d0ff53" stroke="none" class="led"/>`;
