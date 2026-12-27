@@ -1,14 +1,18 @@
 # AI Explained · From click to answer
 
-Follow a question about the weather from the mechanical switch under a mouse button to the pixels of a streamed answer. The experience has 26 stops across eight chapters. Switch between Basic, Intermediate and Advanced anywhere. Each level keeps the complete route.
+Follow a question about the weather from the mechanical switch under a mouse button to the pixels of a streamed answer. The experience has 30 stops across eight chapters. Switch between Basic and Advanced anywhere. Each level keeps the complete route.
 
 [Product direction](docs/vision.md) · [Reading transcript](docs/transcript.md) · [Evidence and simulation boundaries](SOURCES.md) · [Contribution workflow](AGENTS.md)
 
 ## Try it
 
+Explore opens an eight-chapter map. Play the route for a guided overview, zoom and pan to a landmark or select one to inspect a single stop. Use the outline on desktop, or expand chapters in All steps on any screen. Read switches to continuous scrolling at the current step. Arrow keys move between chapters on the map and steps elsewhere. Escape returns from an individual stop to the map.
+
+Try [the CPU](https://gorfreee.github.io/ai-explained/#focus/cpu) and advance the transfer three times. At [the antenna](https://gorfreee.github.io/ai-explained/#focus/antenna), flip one bit and watch which part of the waveform changes. Compare the same hop over copper Ethernet.
+
 Choose Madrid in the opening message. In Context, set Fahrenheit. The fictional weather result becomes 79°F. Shorten the history to omit that preference and the app defaults to 26°C. Disable the tool and the assistant can no longer cite a current reading.
 
-Scroll, use the left and right arrow keys, or jump through All steps. A URL fragment such as `#dns`, `#gpu` or `#stream` identifies a stop. Experiment state is local to the page and resets on reload.
+URL fragments such as `#gpu`, `#focus/gpu` and `#map/gpu` open the reader, individual stop and overview respectively. Experiment state is local to the page and resets on reload.
 
 ## Run locally
 
@@ -18,9 +22,12 @@ From the repository root, run `python3 -m http.server 8080` and open http://loca
 
 | File | Responsibility |
 | --- | --- |
-| [story.js](js/story.js) | Chapters, stable step IDs, three explanations per step and per-step citations |
+| [story.js](js/story.js) | Chapters, stable step IDs, two explanations per step and per-step citations |
 | [visuals.js](js/visuals.js) | Hardware annotations, SVG diagrams and experiment controls |
 | [model.js](js/model.js) | Local byte-pair encoder, probability calculations and simulated weather |
+| [explorer.js](js/explorer.js) | Map layout, playback, zoom, panning and chapter outline |
+| [atlas-art.js](js/atlas-art.js) | Inline SVG landmarks for the map |
+| [explorer.css](css/explorer.css) | Map and focused step layouts |
 | [app.js](js/app.js) | Scroll position, chapter navigation, shared state and playback |
 | [styles.css](css/styles.css) | Art direction, responsive layout and motion preferences |
 | [art](art) | AI-generated conceptual equipment stills, compressed as WebP |

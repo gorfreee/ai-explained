@@ -61,9 +61,11 @@ function flow(labels) {
 function instrument(label,content,foot='') {
   return '<div class="instrument"><div class="label">'+label+'</div>'+content+(foot?'<p class="note">'+foot+'</p>':'')+'</div>';
 }
-const compose = `<div class="compose">${q}<button id="change" aria-label="Change city" title="Change city">${svg('M4 10a8 8 0 0 1 14-3l2 3M20 5v5h-5M20 14a8 8 0 0 1-14 3l-2-3M4 19v-5h5')}</button><a href="#input" class="primary">Send${svg('M3 3l18 9-18 9 3-9zM6 12h15')}</a></div>`;
+const compose = `<div class="compose">${q}<button id="change" aria-label="Change city" title="Change city">${svg('M4 10a8 8 0 0 1 14-3l2 3M20 5v5h-5M20 14a8 8 0 0 1-14 3l-2-3M4 19v-5h5')}</button><a href="#cpu" class="primary">Send${svg('M3 3l18 9-18 9 3-9zM6 12h15')}</a></div>`;
 const experiments = {
   click:compose,
+  cpu:'<button class="action" id="trace-cpu">Next signal</button>',
+  antenna:options('link',['Wi-Fi','Ethernet'],['wifi','wired'],'Signal medium'),
   input:'<button class="action" id="press">Replay press and release</button>',
   chrome:'<button class="action" id="dispatch">Trace a click</button>',
   dns:options('connection',['New connection','Reuse connection'],['cold','warm'],'Connection'),
@@ -86,6 +88,27 @@ const experiments = {
 };
 function panel(id) {
   switch(id) {
+    case 'cpu': return instrument('Inside your computer',`
+      <svg class="bus" id="bus" data-event="0" viewBox="0 0 480 262" role="img" aria-label="USB controller writes to RAM, signals the CPU, and the CPU reads from RAM">
+        <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="#cdff49" stroke="none" d="M0 0L6 3 0 6Z"/></marker></defs>
+        ${['M100 169V86H177','M131 201H346','M380 169V86H303'].map((d,i)=>`<g class="transfer t${i}">${signal(d)}</g>`).join('')}
+        ${[[240,83,'RAM','Button = 1'],[72,202,'USB','Controller'],[408,202,'CPU','Driver code']].map(([x,y,a,b])=>`
+          <g transform="translate(${x} ${y})">
+          ${Array.from({length:10},(_,i)=>`<path d="M${-45+i*10} -42v84" stroke="#64727a" stroke-width="4"/>`).join('')}
+          <rect x="-60" y="-35" width="120" height="70" rx="8"/>
+          <text y="-3">${a}</text><text class="minor" y="19">${b}</text></g>`).join('')}
+        <text class="minor" x="240" y="22">Input buffer</text>
+      </svg><div id="bus-message" role="status">1 / 3 · The controller writes the report into RAM.</div>`);
+    case 'adapter': return instrument('Transmit queue',diagram([['Memory',4],['Driver',5],['Adapter',1]],false,false)+
+      rows([['Packet','Waiting in RAM'],['Driver','Shares location and length'],['Adapter','Reads bytes and prepares a frame']]),'The box at home is the next hop. The service is much farther away.');
+    case 'antenna': return `<div id="radio-demo">${instrument('One radio tone · flip a bit',`
+      <div id="bits" role="group" aria-label="Transmitted bits"><button></button><button></button><button></button><button></button></div>
+      <svg viewBox="0 0 480 136" class="tone" role="img" aria-label="A one starts upward, a zero starts downward.">
+        <path d="M0 68h480 M120 0v136M240 0v136M360 0v136"/>
+        <path id="phase"/></svg>
+      <div id="received" role="status"></div>`,'Here a 1 starts upward and a 0 starts downward. Real Wi-Fi combines many tones and adds error protection.')}</div>
+      <div id="cable-demo" hidden>${instrument('Copper Ethernet',diagram([['Adapter',5],['Cable',2],['Switch',3]],false,false),'A receiver measures the difference in voltage between two wires in a pair.')}</div>`;
+    case 'return': return instrument('One reply · many updates',diagram([['Service',3],['Gateway',1],['Laptop',0]],false,false)+rows([['Network','Packets return to your device'],['Adapter','Bytes land in memory'],['Chrome','Reads the response stream']]),'A connection can carry several conversations. Each response belongs to a specific request.');
     case 'input': return instrument('USB receiver · HID',
       '<svg class="scope" viewBox="0 0 500 144"><path d="M5 120H495M5 22H495"/><path id="pulse" d="M5 120H125V22H345V120H495"/></svg>'+
       flow(['Button down','Button up','OS input']),'<span id="report" role="status">Two changes of state. No message text.</span>');
@@ -149,4 +172,12 @@ function matrix(tokens) {
   return `<div class="label">Token · ID · vector</div>
     <svg class="matrix" viewBox="0 0 490 ${29*tokens.length+16}" role="img" aria-label="Each token ID selects one row of ten example numbers, represented by brightness.">${cells}</svg>
     <p class="note">Each row starts with one token. Its ID selects a vector of numbers. Brightness represents the values in this toy example. During prefill the model can process these rows together.</p>`;
+}
+
+// Two cycles per symbol. Reverse the sign to shift the phase by half a cycle.
+function phasePath(bits) {
+  return bits.map((bit,i)=>Array.from({length:61},(_,j)=>{
+    const y=68+(bit?-48:48)*Math.sin(j*Math.PI/15);
+    return (i===0 && j===0?'M':'L')+(120*i+2*j)+' '+y.toFixed(2);
+  }).join('')).join('');
 }

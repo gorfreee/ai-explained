@@ -45,11 +45,11 @@ const {chapters,story,sources} = require('../js/story.js');
 const {transcript,bibliography} = require('../scripts/transcript.js');
 const vm = require('node:vm');
 
-test('each step offers three explanations and traceable sources', () => {
-  assert.equal(story.length,26);
+test('each step offers two explanations and traceable sources', () => {
+  assert.equal(story.length,30);
   assert.deepEqual([...new Set(story.map(s=>s.chapter))],chapters.map((_,i)=>i));
   for (const step of story) {
-    assert.equal(new Set(step.copy).size,3);
+    assert.equal(new Set(step.copy).size,2);
     assert.ok(step.copy.every(s=>s.length>60));
     assert.ok(step.refs.length);
     for(const key of step.refs) assert.equal(new URL(sources[key][1]).protocol,'https:');
@@ -72,4 +72,36 @@ test('each stop has a visual, unique controls, resolvable local assets and links
   assert.equal(new Set(ids).size,ids.length);
   for(const [,id] of page.matchAll(/(?:href="#|for="|aria-labelledby=")([^"]+)"/g)) assert.ok(ids.includes(id),id);
   for(const [,file] of page.matchAll(/(?:src|href)="(?!https:|#)([^"]+)"/g)) assert.ok(fs.existsSync(file),file);
+});
+
+test('the map covers the story and its shared SVG references resolve', () => {
+  const scope=vm.createContext({});
+  vm.runInContext(fs.readFileSync('js/atlas-art.js','utf8'),scope);
+  const art=vm.runInContext('atlasArt',scope);
+  const landmarks=chapters.map((_,i)=>art.draw(i));
+  const svg=art.defs+landmarks.join('');
+  assert.equal(new Set(landmarks).size,chapters.length);
+  assert.doesNotMatch(svg,/undefined|NaN/);
+  for(const [,id] of svg.matchAll(/url\(#(.*?)\)/g)) assert.ok(svg.includes('id="'+id+'"'),id);
+  const ids=story.map(s=>s.id);
+  assert.equal(new Set(ids).size,ids.length);
+  assert.deepEqual(ids.slice(0,4),['click','cpu','input','chrome']);
+  assert.deepEqual(ids.slice(ids.indexOf('adapter'),ids.indexOf('router')),['adapter','antenna','wifi']);
+  assert.deepEqual(ids.slice(-4),['stream','return','paint','reply']);
+  assert.deepEqual(story.filter(s=>s.wired?.length===2).map(s=>s.id),['antenna','wifi']);
+});
+
+test('flipping one transmitted bit reverses only its own carrier interval', () => {
+  const scope=vm.createContext({journey:require('../js/model.js')});
+  vm.runInContext(fs.readFileSync('js/visuals.js','utf8'),scope);
+  const samples=bits=>scope.phasePath(bits).split(/[ML]/).slice(1).map(pair=>Number(pair.split(' ')[1]));
+  const baseline=samples([0,0,0,0]);
+  assert.equal(baseline.length,244);
+  for(let i=0;i<4;i++) {
+    const bits=[0,0,0,0];
+    bits[i]=1;
+    const wave=samples(bits);
+    assert.ok(wave[i*61+3]<68);
+    wave.forEach((y,j)=>assert.ok(Math.abs(y-(Math.floor(j/61)===i?136-baseline[j]:baseline[j]))<1e-9));
+  }
 });

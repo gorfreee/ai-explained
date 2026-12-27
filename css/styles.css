@@ -21,7 +21,7 @@ section:focus,main:focus{outline:none}
 .skip:focus{position:fixed;top:.5rem;left:1rem;background:black;z-index:20;padding:1rem}
 svg{display:block;width:1.26rem;height:1.26rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header,footer{position:fixed;inset:0 0 auto;z-index:10;background:#090a0bf7}
-.top,.settings,.brand,#levels,#route,#route a,#sources,footer,.paging,#scroll,#map,.eyebrow,.compose,.primary,.actions,.options,.meter,.windowbar,.mock,.flow,.flow div,.modal-head,#words,.label{display:flex;align-items:center}
+.top,.settings,.brand,#levels,#route,#route a,#sources,footer,.paging,#scroll,#all-steps,.eyebrow,.compose,.primary,.actions,.options,.meter,.windowbar,.mock,.flow,.flow div,.modal-head,#words,.label{display:flex;align-items:center}
 .top,footer{padding:0 var(--side);justify-content:space-between}
 .top{height:var(--top);border-bottom:1px solid var(--line)}
 .brand{gap:.65rem;font-size:1.3rem;font-weight:700;letter-spacing:-.05em}
@@ -31,7 +31,7 @@ header,footer{position:fixed;inset:0 0 auto;z-index:10;background:#090a0bf7}
 #levels button{padding:.37rem 1.12rem;border-radius:2rem}
 #levels [aria-pressed=true],#levels [aria-pressed=true]:hover{background:var(--lime);color:#0b0e02}
 .settings{gap:1.65rem;font-size:.94rem}
-#sources,#map{gap:.6rem;min-height:44px}
+#sources,#all-steps{gap:.6rem;min-height:44px}
 #motion,.paging button,.modal-head button,#change{display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid var(--line)}
 #motion{color:var(--lime)}
 #motion[aria-pressed=false] svg{transform:scaleY(.35);color:var(--muted)}
@@ -237,7 +237,7 @@ body:has(dialog[open]){overflow:hidden}
  .paging button{width:2.3rem;height:2.3rem}
  #counter{margin-left:.4rem;font-size:.84rem;word-spacing:0}
  #scroll{display:none}
- #map{font-size:.875rem}
+ #all-steps{font-size:.875rem}
  footer{padding-bottom:env(safe-area-inset-bottom)}
  .step.active .photo{animation:appear .45s ease both}
 }

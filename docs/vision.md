@@ -8,17 +8,18 @@ Start with technologically curious readers. Keep the scope on the lifecycle of o
 
 ## Stable design goals
 
+- Offer Basic and Advanced throughout. Give readers a visual overview with zoom and expandable chapters as well as a continuous reading view. Carry the selected step and experiment choices between views.
 - Build a continuous experience. Scrolling should cause a visible change of scale, viewpoint or representation that reveals a mechanism. A reader should be able to go backwards, pause and inspect the same moment.
 - Keep chapter navigation visible at the top. Make arbitrary jumps and returning to an earlier step easy on both a phone and a desktop. Preserve the current step and choices when changing depth.
-- Give even the shortest path real technical substance. Name the technology and explain the job it performs in plain language. Intermediate explanations should connect mechanisms. Advanced explanations should expose data structures, protocol details, constraints or implementation alternatives.
+- Give even the shortest path real technical substance. Name the technology and explain the job it performs in plain language. Advanced explanations should connect mechanisms and expose data structures, protocol details, constraints or implementation alternatives.
 - Connect the physical world and software. Show the hardware where it matters, then make the invisible event, frame, token, vector or stream legible. Prefer a working, annotated experiment over a static paragraph describing a process.
 - Reward a change of input with an observable consequence. A reader who removes a tool or loses chat history should be able to notice the downstream difference.
 - Keep the interface quiet. Prioritize readable typography, spatial continuity and a clear visual focal point. Respect reduced motion, native scrolling, touch and keyboard use. Avoid heavy assets that delay the first useful frame.
 
 ## Coverage to preserve
 
-1. **Device.** Mechanical input, firmware, HID, OS, Chrome event targeting, JavaScript, the user-visible message and Fetch. Distinguish the HTTP body, headers, session credentials and conversation identifier.
-2. **Local network.** Connection reuse, DNS cache and resolver, Wi-Fi, access point, gateway, address translation, broadband access and ISP.
+1. **Device.** Mechanical input, firmware, HID, USB controller, RAM, CPU interrupts, OS, Chrome event targeting, JavaScript, the user-visible message and Fetch. Distinguish the HTTP body, headers, session credentials and conversation identifier.
+2. **Local network.** Connection reuse, DNS cache and resolver, adapter queues, antenna and modulation, Wi-Fi, access point, gateway, address translation, broadband access and ISP.
 3. **Internet.** IP forwarding, inter-network routing, fiber, TCP or QUIC, TLS, HTTPS, packet loss and ordering. Show the difference between a new and an existing connection.
 4. **Service.** Edge termination, identity, authorization, limits, possible safety checks, load balancing, physical infrastructure and application orchestration.
 5. **Context.** System and developer messages, history, user input, tool definitions, optional retrieval, context budgets, chat templates and tokenization. Make the boundary between the service and the model explicit.
@@ -32,4 +33,4 @@ Use standards for protocols, authoritative implementation documentation for spec
 
 ## Current experiment, open to revision
 
-The 26-stop sequence, three named depth levels, Chrome on a desktop, a weather question, dark macro imagery and a lime signal are design proposals. Keep or change them based on comprehension and experience. A useful evaluation asks a reader to explain why an on-screen bubble can precede server receipt, how a cookie differs from a system message, why a fresh weather reading needs a source, and why text may appear before generation finishes.
+The 30-stop sequence, Chrome on a desktop, a weather question, dark macro imagery and a lime signal are design proposals. Keep or change them based on comprehension and experience. A useful evaluation asks a reader to explain why an on-screen bubble can precede server receipt, how a cookie differs from a system message, why a fresh weather reading needs a source, and why text may appear before generation finishes.

@@ -8,39 +8,74 @@
   <meta name="description" content="Trace an AI question through your mouse, Chrome, Wi-Fi, the internet, a data center and a transformer, all the way back to your pixels.">
   <link rel="icon" href="favicon.svg">
   <link rel="preload" href="fonts/inter-700Bold.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="art/mouse.webp" imagesrcset="art/mouse-sm.webp 800w, art/mouse.webp 1402w" imagesizes="(max-width:760px) 96vw, 61vw">
   <link rel="stylesheet" href="css/styles.css">
   <script defer src="js/model.js"></script>
   <script defer src="js/story.js"></script>
   <script defer src="js/visuals.js"></script>
+  <link rel="stylesheet" href="css/explorer.css">
+  <script defer src="js/atlas-art.js"></script>
+  <script defer src="js/explorer.js"></script>
   <script defer src="js/app.js"></script>
 </head>
-<body>
+<body data-view="read">
   <a class="skip" href="#journey">Skip navigation</a>
   <header>
     <div class="top">
-      <a class="brand" href="#click"><img width="36" height="36" src="favicon.svg" alt="">AI Explained</a>
-      <div id="levels" role="group" aria-label="Explanation depth">
-        <button aria-pressed="true">Basic</button><button aria-pressed="false">Intermediate</button><button aria-pressed="false">Advanced</button>
+      <a class="brand" href="#map"><img width="36" height="36" src="favicon.svg" alt="">AI Explained</a>
+      <div id="views" role="group" aria-label="View">
+        <button id="explore"><svg viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17M15 5v17"/></svg>Explore</button>
+        <button id="read"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>Read</button>
       </div>
       <div class="settings">
-        <button id="sources" aria-label="Sources" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg><span>Sources</span></button>
+      <div id="levels" role="group" aria-label="Explanation depth">
+        <button aria-pressed="true">Basic</button><button aria-pressed="false">Advanced</button>
+      </div>
+        <button id="sources" title="Sources" aria-label="Sources" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M11 11h1v6m-1 0h3m-2-10v.2"/></svg></button>
         <button id="motion" aria-pressed="true" aria-label="Motion" title="Pause motion"><svg viewBox="0 0 24 24"><path d="M3 11v2m4-6v10m5-15v20m5-16v12m4-8v4"/></svg></button>
       </div>
     </div>
     <nav id="route" aria-label="Chapters"></nav>
   </header>
+  <div id="map" hidden>
+    <div id="inks"></div>
+    <div class="intro">
+      <div><h1 tabindex="-1" id="map-title">From click to <em>answer.</em></h1>
+      <p>Explore the journey of an AI message. Select a chapter to look inside.</p></div>
+      <div class="zoom">
+        <button id="smaller" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button id="fit" title="Fit map" aria-label="Fit map"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+        <button id="bigger" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+      </div>
+    </div>
+    <div id="viewport" tabindex="0" role="region" aria-label="Interactive journey map">
+      <div id="world"><svg id="circuit" aria-hidden="true" preserveAspectRatio="none"></svg><div id="nodes"></div></div>
+    </div>
+    <div id="tour">
+      <div class="controls">
+        <button id="backward" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+        <button id="watch"></button>
+        <button id="forward" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+      <div class="recap" aria-live="polite"><strong id="tour-title"></strong><p id="summary"></p></div>
+      <button id="inspect">Look inside <svg viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></button>
+    </div>
+  </div>
+  <aside id="outline" aria-label="Chapter steps" hidden>
+    <button id="zoom-back"><svg viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>Journey map</button>
+    <div id="tree"></div>
+  </aside>
   <main id="journey" tabindex="-1">
     <noscript>This interactive journey needs JavaScript. You can also read the <a href="docs/transcript.md">complete transcript</a>.</noscript>
   </main>
   <footer>
+    <button id="overview-link"><svg viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17M15 5v17"/></svg>Map</button>
     <div class="paging">
       <button id="prev" aria-label="Previous step"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
       <button id="next" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
       <span id="counter"></span>
     </div>
     <button id="scroll"><span class="wheel"></span><span id="cue">Scroll to explore</span></button>
-    <button id="map" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>All steps</button>
+    <button id="all-steps" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>All steps</button>
   </footer>
   <dialog aria-labelledby="dialog-title">
     <div class="modal-head"><h2 id="dialog-title"></h2><button aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>

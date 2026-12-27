@@ -4,6 +4,8 @@ This is one possible cloud request path. Standards describe individual protocols
 
 ## What runs locally
 
+The CPU transfer is one possible hardware sequence. The radio exercise shows two opposite phases of a single tone with an ideal receiver. It omits coding, noise, synchronization and the other tones of a real transmission. The map shows logical order, and its playback speed is illustrative.
+
 The browser calculates UTF-8 byte counts, applies a miniature hand-built byte-pair vocabulary and computes softmax over illustrative scores. Pressing Send starts a local simulation. There is no real service request. Addresses, network errors, server state, vector intensities, attention scores and weather are illustrative. The queue admits three requests per round. The sampling exercise is independent of the scripted answer. Both streaming modes play the same response over four simulated seconds.
 
 DNS and connection setup can be skipped or overlapped. A DNS query itself needs transport. The local access and routing chapters explain that shared path once. The service can split checks between hosts, assemble inputs iteratively, schedule work differently and perform more than one tool turn. The return stream can overlap generation.
@@ -14,6 +16,9 @@ See the [transcript](docs/transcript.md) for per-step references.
 
 - [Razer · Mechanical contacts and optical switches](https://www.razer.com/newsroom/press-releases/the-razer-viper-elevates-esports-with-optical-switches)
 - [Microsoft · Mouse and keyboard HID clients](https://learn.microsoft.com/en-us/windows-hardware/drivers/hid/keyboard-and-mouse-hid-client-drivers)
+- [Linux kernel · USB transfers and completion](https://docs.kernel.org/6.2/driver-api/usb/URB.html)
+- [Microsoft · Interrupt service routines](https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/introduction-to-interrupt-service-routines)
+- [Linux kernel · DMA and network buffers](https://docs.kernel.org/6.7/core-api/dma-api-howto.html)
 - [Chrome · Input events and hit testing](https://developer.chrome.com/blog/inside-browser-part4)
 - [MDN · The click event](https://developer.mozilla.org/en-US/docs/Web/API/Element/click_event)
 - [MDN · Fetch, bodies and credentials](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
@@ -24,9 +29,13 @@ See the [transcript](docs/transcript.md) for per-step references.
 
 - [Chromium · Network stack](https://www.chromium.org/developers/design-documents/network-stack/)
 - [Cloudflare · DNS resolution](https://www.cloudflare.com/learning/dns/what-is-dns/)
-- [IBM Redbooks · TCP/IP and wireless LANs](https://www.redbooks.ibm.com/redbooks/pdfs/gg243376.pdf#page=424)
-- [RFC 826 · Address resolution](https://www.rfc-editor.org/rfc/rfc826)
+- [Linux kernel · DMA and network buffers](https://docs.kernel.org/6.7/core-api/dma-api-howto.html)
 - [Cloudflare · Routing and IP packets](https://www.cloudflare.com/learning/network-layer/what-is-routing/)
+- [RFC 826 · Address resolution](https://www.rfc-editor.org/rfc/rfc826)
+- [IBM Redbooks · TCP/IP and wireless LANs](https://www.redbooks.ibm.com/redbooks/pdfs/gg243376.pdf#page=424)
+- [Keysight · OFDM and phase modulation in wireless LANs](https://www.keysight.com/content/dam/keysight/en/doc/gate/application-notes/5990-9697.pdf#page=23)
+- [Analog Devices · From digital samples to radio](https://developer.analog.com/docs/system-level/tools/pluto/users/understanding/)
+- [Texas Instruments · Copper Ethernet signaling](https://www.ti.com/lit/an/snla107a/snla107a.pdf#page=3)
 - [RFC 3022 · Traditional NAT and NAPT](https://www.rfc-editor.org/rfc/rfc3022)
 - [Nokia · Passive optical networks](https://www.nokia.com/asset/f/212651/#page=4)
 - [TeleGeography · Submarine cable map](https://www.submarinecablemap.com/)
@@ -78,6 +87,12 @@ See the [transcript](docs/transcript.md) for per-step references.
 
 - [OpenAI API · Streaming responses](https://platform.openai.com/docs/guides/streaming-responses)
 - [MDN · Reading a response stream](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams)
+- [Cloudflare · Routing and IP packets](https://www.cloudflare.com/learning/network-layer/what-is-routing/)
+- [RFC 3022 · Traditional NAT and NAPT](https://www.rfc-editor.org/rfc/rfc3022)
+- [Linux kernel · DMA and network buffers](https://docs.kernel.org/6.7/core-api/dma-api-howto.html)
+- [RFC 9293 · TCP reliability](https://www.rfc-editor.org/rfc/rfc9293)
+- [RFC 9000 · QUIC streams](https://www.rfc-editor.org/rfc/rfc9000)
+- [RFC 8446 · TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446)
 - [Chrome · Layout, paint and compositing](https://developer.chrome.com/blog/inside-browser-part3)
 - [OpenAI API · Conversation state and context windows](https://platform.openai.com/docs/guides/conversation-state)
 - [MDN · Aborting Fetch and streams](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort)

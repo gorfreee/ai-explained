@@ -8,7 +8,7 @@
   const desktop = matchMedia('(min-width: 801px) and (min-height: 600px)');
   const state = {city:'Tokyo',unit:'C',tool:'on',link:'wifi',ip:'v4',protocol:'h2',connection:'cold',
     access:'ok',budget:'full',delivery:'stream'};
-  let current = -1, level = 0, animate = !reduced.matches, running = null, played = false;
+  let view='read', current = -1, level = 0, animate = !reduced.matches, running = null, played = false;
   const route = $('route');
   const header = document.querySelector('header');
   const footer = document.querySelector('footer');
@@ -42,6 +42,7 @@
     $('motion').setAttribute('aria-pressed', value);
     $('motion').title = value ? 'Pause motion' : 'Enable motion';
     if (!value && running) finish();
+    if (!value) explorer.pause();
     schedule();
   }
   $('motion').onclick = () => setMotion(!animate);
@@ -51,15 +52,17 @@
     const index = active();
     const relative = steps[index].getBoundingClientRect().top;
     levels.forEach((b,j)=>b.setAttribute('aria-pressed', i===j));
-    descriptions.forEach((el,j)=>el.textContent=story[j].copy[level]);
-    window.scrollBy({top:steps[index].getBoundingClientRect().top-relative,behavior:'instant'});
+    refreshCopy();
+    if (view==='map') return explorer.show(explorer.index());
+    if (view==='read') window.scrollBy({top:steps[index].getBoundingClientRect().top-relative,behavior:'instant'});
     text('status',button.textContent+' explanation. '+descriptions[index].textContent);
     schedule();
   });
 
   function openPanel(kind) {
     const map = kind === 'map';
-    const index = active();
+    const index = view==='map'?explorer.index():active();
+    explorer.pause();
     text('dialog-title',map ? 'All steps' : 'Sources & scope');
     const references = keys => keys.map(k=>`<a target="_blank" rel="noopener noreferrer" href="${sources[k][1]}">${sources[k][0]}</a>`).join('');
     let output = '';
@@ -67,12 +70,12 @@
       <p>Standards describe protocols. Vendor guides show specific implementations. The scores, timings, addresses and weather are examples. The byte counts, merges and softmax calculations run locally.</p>
       <h3>This step · ${story[index].topic}</h3>${references(story[index].refs)}`;
     chapters.forEach((name,i)=>{
-      output += '<h3>'+name+'</h3>';
+      output += map ? '<details '+(story[index].chapter===i?'open':'')+'><summary>'+svg(icons[i])+name+'</summary>' : '<h3>'+name+'</h3>';
       const group = story.filter(s=>s.chapter===i);
       output += map ? group.map(s=>{
         const j=story.indexOf(s);
-        return `<a href="#${s.id}" ${index===j?'aria-current="step"':''}><span>${pad(j+1)}</span>${s.topic}</a>`;
-      }).join('') : references([...new Set(group.flatMap(s=>s.refs))]);
+        return `<a href="#${s.id}" ${index===j?'aria-current="step"':''}><span>${pad(j+1)}</span>${document.querySelector('#tree a[href="#'+s.id+'"]').lastChild.textContent}</a>`;
+      }).join('')+'</details>' : references([...new Set(group.flatMap(s=>s.refs))]);
     });
     html('contents',output);
     dialog.showModal();
@@ -80,31 +83,85 @@
     if (map) dialog.querySelector('[aria-current]').scrollIntoView({block:'center',behavior:'instant'});
   }
   $('sources').onclick = ()=>openPanel('sources');
-  $('map').onclick = $('review').onclick = ()=>openPanel('map');
+  $('all-steps').onclick = ()=>openPanel('map');
+  $('review').onclick = $('overview-link').onclick = ()=>changeView('map',active());
+  $('explore').onclick = ()=>{ if(view!=='map') changeView('map',active()); };
+  $('read').onclick = ()=>changeView('read',view==='map'?explorer.index():active());
   dialog.querySelector('button').onclick = ()=>dialog.close();
   dialog.onclick = e=>{if(e.target===dialog)dialog.close();};
 
+  function changeView(next,index,record=true) {
+    explorer.pause();
+    const isMap=next==='map', focus=next==='focus';
+    if(record && next!==view) {
+      history.replaceState(null,'',view==='map'?'#map/'+story[explorer.index()].id:location.href);
+      history.pushState(null,'','#'+(next==='read'?'':next+'/')+story[index].id);
+    }
+    view=next;
+    document.body.dataset.view=view;
+    $('map').hidden=!isMap;
+    $('journey').hidden=isMap;
+    $('outline').hidden=!focus;
+    footer.hidden=isMap;
+    $('route').hidden=isMap;
+    $('explore').setAttribute('aria-pressed',next!=='read');
+    $('read').setAttribute('aria-pressed',next==='read');
+    $('explore').title=focus?'Return to journey map':'Explore journey';
+    document.querySelector('.skip').href=isMap?'#map-title':'#journey';
+    if(isMap) {
+      explorer.show(index);
+      $('map-title').focus({preventScroll:true});
+      return;
+    }
+    current=-1;
+    jump(index,true);
+  }
+  function loadView() {
+    const [mode,id]=location.hash.slice(1).split('/');
+    const i=indexFor('#'+(id || mode));
+    const next=mode==='focus'?'focus':mode==='map'||i<0?'map':'read';
+    changeView(next,Math.max(0,i),false);
+  }
+  history.scrollRestoration='manual';
+  addEventListener('hashchange',loadView);
   function jump(index,instant=false) {
     if (!steps[index]) return;
     if (dialog.open) dialog.close();
+    if(view==='map') return changeView('focus',index);
     const el = steps[index];
-    const delta = el.getBoundingClientRect().top-header.offsetHeight;
+    if(view==='focus') {
+      steps.forEach((s,i)=>s.classList.toggle('active',i===index));
+      explorer.outline(index);
+    }
+    const delta = view==='focus'?-window.scrollY:el.getBoundingClientRect().top-header.offsetHeight;
     const far = Math.abs(delta)>innerHeight*1.65;
     el.focus({preventScroll:true});
     window.scrollBy({top:delta,behavior:!instant && animate && !far ? 'smooth':'instant'});
-    history.replaceState(null,'','#'+el.id);
+    history.replaceState(null,'','#'+(view==='focus'?'focus/':'')+el.id);
     schedule();
   }
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#"]');
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (a.hash==='#map') {
+      e.preventDefault();
+      changeView('map',0);
+      return;
+    }
+    if (a.matches('.skip')) {
+      e.preventDefault();
+      $(a.hash.slice(1)).focus({preventScroll:true});
+      return;
+    }
     const index = indexFor(a.hash);
     if (index!==-1) { e.preventDefault(); jump(index); }
   });
   document.addEventListener('keydown',e=>{
     if (dialog.open || e.altKey || e.metaKey || e.ctrlKey || e.target.matches('input,select,textarea')) return;
+    if(e.key==='Escape' && view==='focus') changeView('map',active());
     if (['ArrowLeft','ArrowRight'].includes(e.key)) {
       e.preventDefault();
+      if(view==='map') return explorer.move(e.key==='ArrowRight'?1:-1);
       jump(active()+(e.key==='ArrowRight'?1:-1));
     }
   });
@@ -121,17 +178,19 @@
   }
   function track() {
     pending=false;
+    if(view==='map') return;
     const top=header.offsetHeight;
     const height=innerHeight-top-footer.offsetHeight;
     const center=top+height/2;
     const rects=steps.map(s=>s.getBoundingClientRect());
     let index=0;
     rects.forEach((r,i)=>{
+      if(view==='focus' && !steps[i].classList.contains('active')) return;
       if (r.top<=center) index=i;
       if (r.bottom < -height || r.top > innerHeight+height) return;
       const offset = center-r.top-r.height/2;
       const progress = Math.max(-1,Math.min(1,offset/r.height));
-      const pin = desktop.matches && r.height<=height+8 && animate;
+      const pin = view==='read' && desktop.matches && r.height<=height+8 && animate;
       const opacity = pin ? Math.min(1, Math.max(0,(.58-Math.abs(progress))*3.85)) : 1;
       const scene=scenes[i];
       scene.style.opacity=opacity;
@@ -154,7 +213,7 @@
       $('next').disabled=index===story.length-1;
       html('counter','<b>'+pad(index+1)+'</b> / '+story.length);
       text('cue',index===story.length-1?'Back to start':'Scroll to explore');
-      if (index!==0 || location.hash) history.replaceState(null,'','#'+story[index].id);
+      if (view==='read' && (index!==0 || location.hash)) history.replaceState(null,'','#'+story[index].id);
     }
     const position = index+Math.max(0,Math.min(1,(top-rects[index].top)/rects[index].height));
     footer.style.setProperty('--progress',index===story.length-1?1:position/(story.length-1));
@@ -166,6 +225,30 @@
   addEventListener('resize',schedule);
   new ResizeObserver(schedule).observe($('journey'));
 
+  // A single carrier with opposite phases, so each button has a visible effect.
+  const bits=[1,0,1,1];
+  function renderBits() {
+    [...$('bits').children].forEach((b,i)=>{
+      b.textContent=bits[i];
+      b.setAttribute('aria-label','Bit '+(i+1)+', value '+bits[i]+'. Flip bit');
+      b.setAttribute('aria-pressed',bits[i]===1);
+    });
+    $('phase').setAttribute('d',phasePath(bits));
+    text('received','Decoded at receiver · '+bits.join(' '));
+  }
+  [...$('bits').children].forEach((b,i)=>b.onclick=()=>{
+    bits[i]=1-bits[i];
+    renderBits();
+  });
+  renderBits();
+  const events=['The controller writes the report into RAM.','An interrupt alerts a CPU core.','Driver code reads the button bit from RAM.'];
+  let event=0;
+  $('trace-cpu').onclick=()=>{
+    event=(event+1)%events.length;
+    $('bus').dataset.event=event;
+    text('bus-message',(event+1)+' / 3 · '+events[event]);
+    text('trace-cpu',event===2?'Replay transfer':'Next signal');
+  };
   // Network branch experiments
   const timers = new Map();
   function sequence(key,fn,ms) {
@@ -185,12 +268,30 @@
     $('chrome').classList.add('run');
     text('dispatch','Click handled · replay');
   };
+  function refreshCopy() {
+    descriptions.forEach((el,j)=>{
+      const s=story[j];
+      el.textContent=(state.link==='wired' && s.wired?s.wired:s.copy)[level];
+    });
+    document.querySelector('#antenna .eyebrow').lastChild.textContent=state.link==='wired'?'Ethernet cable':'Laptop antenna';
+    $('title-antenna').innerHTML=state.link==='wired'?'A wire carries <em>the signal.</em>':'How do bits <em>cross the air?</em>';
+    $('title-wifi').innerHTML=state.link==='wired'?'Along the <em>cable.</em>':'Across the room <em>by radio.</em>';
+    document.querySelector('#wifi .eyebrow').lastChild.textContent=state.link==='wired'?'Ethernet switch':'Wi-Fi · 802.11';
+  }
   function network() {
+    refreshCopy();
     const warm=state.connection==='warm';
     html('dns-route',diagram([['Chrome',0],['DNS',2],[warm?'Live stream':'IP address',3]],warm,false));
     html('ip-route',diagram([['Computer',0],['Gateway',1],['ISP',2]],false,false));
     html('resolution',warm ? rows([['Connection pool','Open HTTPS connection'],['DNS','No fresh query required'],['Next','Send on an existing stream-capable connection']]) :
       rows([['Hostname','chat.example'],['Resolver','Cache miss · follow DNS referrals'],['Example result','203.0.113.8']]));
+    const wired=state.link==='wired';
+    $('antenna').classList.toggle('wired',wired);
+    $('cable-demo').hidden=!wired;
+    $('radio-demo').hidden=wired;
+    for (const [id,label] of [['antenna',wired?'Ethernet cable':'Laptop antenna'],['wifi',wired?'Ethernet switch':'Wi-Fi · 802.11']]) {
+      document.querySelector('#tree a[href="#'+id+'"]').lastChild.textContent=label;
+    }
     $('wifi').classList.toggle('wired',state.link==='wired');
     text('radio',state.link==='wifi'?'802.11 · Radio to access point':'Ethernet · A cable replaces the radio hop');
     html('mapping',state.ip==='v4'?rows([['Your computer','192.168.1.7 : 51300'],['Router after NAT','198.51.100.4 : 62010'],['Destination','203.0.113.8 : 443']]):
@@ -364,9 +465,10 @@
   $('finish').onclick=finish;
   refreshOptions();
   updatePath();
+  const explorer=createExplorer({state,advanced:()=>level===1,reply:response,motion:()=>animate,
+    open:index=>changeView('focus',index),onMap:()=>changeView('map',active())});
   network();
   setMotion(animate);
-  const start=indexFor(location.hash);
-  if (start>=0) jump(start,true);
+  loadView();
   document.fonts.ready.then(schedule);
 })();
