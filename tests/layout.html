@@ -32,9 +32,10 @@
   }
   presets.forEach(button=>button.onclick=()=>resize(button));
   resize(presets[0]);
-  loadJourney();
+  const initialLoad=loadJourney();
   async function check(button) {
     resize(button);
+    await loadJourney();
     const doc=frame.contentDocument;
     const one=selector=>doc.querySelector(selector);
     const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -88,7 +89,7 @@
     this.disabled=true;
     try {
       log.value='Loading the current build';
-      await loadJourney();
+      await initialLoad;
       for(const button of presets) {
         log.value='Checking '+button.textContent;
         await check(button);
