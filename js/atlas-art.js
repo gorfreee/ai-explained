@@ -76,7 +76,15 @@ const atlasArt = (() => {
     <path d="M87 59v16" stroke="#cdff49" stroke-width="5" class="lit"/>
     <circle cx="136" cy="100" r="28" fill="url(#neon)" stroke="#eeffc4"/>
     <path d="M123 101l9 9 18-20" stroke="#172206" stroke-width="6"/></g>`;
-  const art=[laptop,router,globe,servers,stack,chip,weather,reply];
+  const browser = `<g transform="translate(24 42) skewY(-10)">
+    <rect x="6" y="7" width="166" height="117" rx="12" fill="url(#edge)"/>
+    <rect width="166" height="117" rx="12" fill="url(#screen)" stroke="#d7e1ea" stroke-width="2"/>
+    ${repeat(3,i=>led(14+9*i,13,2.4))}
+    <path d="M0 26h166M16 49h91M16 67h68M16 85h38" stroke="#9eafbf" stroke-width="4"/>
+    <path d="M110 87V72a19 19 0 0 1 38 0v15" stroke="#cddbe3" stroke-width="8" fill="none"/>
+    <rect x="97" y="82" width="64" height="51" rx="8" fill="url(#neon)"/>
+    <path d="M129 103v11" stroke="#222e10" stroke-width="7"/></g>`;
+  const art=[laptop,browser,router,globe,servers,stack,chip,weather,reply];
   const draw=i=>`<svg class="landmark" viewBox="0 0 220 202" aria-hidden="true">${art[i]}</svg>`;
   return {defs,draw};
 })();

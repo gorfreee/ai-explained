@@ -9,6 +9,7 @@ const icons = [
   'M21 5a6 6 0 0 1-7.5 7.6L6 20.2a2.2 2.2 0 0 1-3.1-3.1l7.5-7.5A6 6 0 0 1 18 2l-4 4 4 3z',
   'M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10A4 4 0 0 1 21 7zM7 10.5h10M7 14h6'
 ];
+const chapterIcons = [icons[0],'M2 4h20v16H2ZM2 9h20M6 6.5h1M10 6.5h1M7 14h10',...icons.slice(1)];
 const svg = path => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
 const photo = {
   click:['mouse','Cutaway mouse showing the switch beneath the left button'],
@@ -74,7 +75,7 @@ const experiments = {
   tls:options('protocol',['HTTP/2','HTTP/3'],['h2','h3'],'Transport'),
   packets:'<button class="action" id="loss">Drop a packet</button>',
   edge:options('access',['Valid','Expired','Rate limited'],['ok','expired','limited'],'Try a session check'),
-  gpu:'<button class="action" id="vectors" aria-expanded="false">Look inside prefill</button>',
+  gpu:'<button class="action" id="vectors" aria-expanded="false">Show token vectors</button>',
   balance:'<button class="action" id="reroute">Take a server offline</button>',
   context:units+tools,
   memory:options('budget',['Short history','Full history'],['short','full'],'History included'),
@@ -86,6 +87,9 @@ const experiments = {
   stream:options('delivery',['Stream','Wait for all'],['stream','wait'],'Reply delivery'),
   reply:'<div class="actions"><a href="#click" class="primary">Start again</a><button class="action" id="review">Review the journey</button></div>'
 };
+for (const [id,[key,labels,values]] of Object.entries(labs.controls)) {
+  experiments[id]=options(key,labels,values || labels.map((_,i)=>String(i)),key+' example');
+}
 function panel(id) {
   switch(id) {
     case 'cpu': return instrument('Inside your computer',`
@@ -100,7 +104,7 @@ function panel(id) {
         <text class="minor" x="240" y="22">Input buffer</text>
       </svg><div id="bus-message" role="status">1 / 3 · The controller writes the report into RAM.</div>`);
     case 'adapter': return instrument('Transmit queue',diagram([['Memory',4],['Driver',5],['Adapter',1]],false,false)+
-      rows([['Packet','Waiting in RAM'],['Driver','Shares location and length'],['Adapter','Reads bytes and prepares a frame']]),'The box at home is the next hop. The service is much farther away.');
+      rows([['Packet','Waiting in RAM'],['Driver','Shares location and length'],['Adapter','Reads bytes and prepares a frame']]),'The gateway is the next hop. The service can be many hops away.');
     case 'antenna': return `<div id="radio-demo">${instrument('One radio tone · flip a bit',`
       <div id="bits" role="group" aria-label="Transmitted bits"><button></button><button></button><button></button><button></button></div>
       <svg viewBox="0 0 480 136" class="tone" role="img" aria-label="A one starts upward, a zero starts downward.">
@@ -134,6 +138,7 @@ function panel(id) {
   }
 }
 function visual(id) {
+  if (labs.views[id]) return '<div class="lab" aria-live="polite" data-lab="'+id+'"></div>';
   if (!photo[id]) return panel(id);
   const extra = {
     wifi:'<div class="caption" id="radio"></div>',

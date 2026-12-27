@@ -6,7 +6,7 @@
   const text = (id, value) => { $(id).textContent = value; };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const desktop = matchMedia('(min-width: 801px) and (min-height: 600px)');
-  const state = {city:'Tokyo',unit:'C',tool:'on',link:'wifi',ip:'v4',protocol:'h2',connection:'cold',
+  const state = {...labs.defaults,city:'Tokyo',unit:'C',tool:'on',link:'wifi',ip:'v4',protocol:'h2',connection:'cold',
     access:'ok',budget:'full',delivery:'stream'};
   let view='read', current = -1, level = 0, animate = !reduced.matches, running = null, played = false;
   const route = $('route');
@@ -14,7 +14,7 @@
   const footer = document.querySelector('footer');
   const dialog = document.querySelector('dialog');
   const firstIn = ch => story.find(s=>s.chapter===ch);
-  html('route',chapters.map((name,i)=>`<a href="#${firstIn(i).id}">${svg(icons[i])}${name}</a>`).join(''));
+  html('route',chapters.map((name,i)=>`<a href="#${firstIn(i).id}">${svg(chapterIcons[i])}${name}</a>`).join(''));
   const links = [...route.children];
   html('journey',story.map(({id,topic,title,copy},i) => {
     const tag = i ? 'h2' : 'h1';
@@ -70,7 +70,7 @@
       <p>Standards describe protocols. Vendor guides show specific implementations. The scores, timings, addresses and weather are examples. The byte counts, merges and softmax calculations run locally.</p>
       <h3>This step · ${story[index].topic}</h3>${references(story[index].refs)}`;
     chapters.forEach((name,i)=>{
-      output += map ? '<details '+(story[index].chapter===i?'open':'')+'><summary>'+svg(icons[i])+name+'</summary>' : '<h3>'+name+'</h3>';
+      output += map ? '<details '+(story[index].chapter===i?'open':'')+'><summary>'+svg(chapterIcons[i])+name+'</summary>' : '<h3>'+name+'</h3>';
       const group = story.filter(s=>s.chapter===i);
       output += map ? group.map(s=>{
         const j=story.indexOf(s);
@@ -199,6 +199,7 @@
     });
     if (current!==index) {
       current=index;
+      refreshLabs();
       const ch=story[index].chapter;
       steps.forEach((s,i)=>s.classList.toggle('active',i===index));
       links.forEach((a,i)=>{
@@ -227,6 +228,19 @@
 
   // A single carrier with opposite phases, so each button has a visible effect.
   const bits=[1,0,1,1];
+  function drawLab(id) {
+    if (!labs.views[id]) return;
+    const lab=$(id).querySelector('.lab');
+    const markup=labs.views[id](state,bits);
+    if (lab.rendered===markup) return;
+    lab.innerHTML=markup;
+    lab.rendered=markup;
+  }
+  // Draw only the active scene and its neighbors in the scrolling reader.
+  function refreshLabs() {
+    const index=active();
+    for (const step of story.slice(Math.max(0,index-1),index+2)) drawLab(step.id);
+  }
   function renderBits() {
     [...$('bits').children].forEach((b,i)=>{
       b.textContent=bits[i];
@@ -239,8 +253,11 @@
   [...$('bits').children].forEach((b,i)=>b.onclick=()=>{
     bits[i]=1-bits[i];
     renderBits();
+    drawLab('receiver');
   });
   renderBits();
+  // Reserve each diagram's intrinsic height before scrolling to deep links.
+  Object.keys(labs.views).forEach(drawLab);
   const events=['The controller writes the report into RAM.','An interrupt alerts a CPU core.','Driver code reads the button bit from RAM.'];
   let event=0;
   $('trace-cpu').onclick=()=>{
@@ -274,8 +291,9 @@
       el.textContent=(state.link==='wired' && s.wired?s.wired:s.copy)[level];
     });
     document.querySelector('#antenna .eyebrow').lastChild.textContent=state.link==='wired'?'Ethernet cable':'Laptop antenna';
-    $('title-antenna').innerHTML=state.link==='wired'?'A wire carries <em>the signal.</em>':'How do bits <em>cross the air?</em>';
-    $('title-wifi').innerHTML=state.link==='wired'?'Along the <em>cable.</em>':'Across the room <em>by radio.</em>';
+    $('title-antenna').innerHTML=state.link==='wired'?'Electrical signals <em>in copper</em>':'Modulating a <em>radio signal</em>';
+    $('title-receiver').innerHTML=state.link==='wired'?'Recovering bits <em>from copper</em>':'Recovering bits <em>from radio</em>';
+    $('title-wifi').innerHTML=state.link==='wired'?'Forwarding an <em>Ethernet frame</em>':'Checking a <em>Wi-Fi frame</em>';
     document.querySelector('#wifi .eyebrow').lastChild.textContent=state.link==='wired'?'Ethernet switch':'Wi-Fi · 802.11';
   }
   function network() {
@@ -338,7 +356,7 @@
     const expanded=$('gpu').classList.toggle('expanded');
     $('embedding').hidden=!expanded;
     $('vectors').setAttribute('aria-expanded',expanded);
-    text('vectors',expanded?'Show processor':'Look inside prefill');
+    text('vectors',expanded?'Show processor':'Show token vectors');
     schedule();
   };
   function bars(names,weights) {
@@ -385,7 +403,7 @@
     text('bytes',journey.encode(body).length+' bytes');
     const pref='Use '+(state.unit==='C'?'Celsius':'Fahrenheit')+', please.';
     const enabled=state.tool==='on', short=state.budget==='short';
-    html('prompt',rows([['System','Never invent a weather report.'],['Developer','Use Celsius unless asked otherwise.'],['Earlier user',pref],['Tools',enabled?'weather(city)':'None'],['User',message]]));
+    html('prompt',rows([['System','Never invent a weather report.'],['Developer','Use Celsius unless asked otherwise.'],['Earlier user',short?'Omitted from input':pref],['Tools',enabled?'weather(city)':'None'],['User',message]]));
     html('history',rows([['Older preference',short?'Omitted · '+pref:pref],['Current question',message],['Units for the answer',short?'Default · Celsius':state.unit==='C'?'Celsius':'Fahrenheit']]));
     $('merge').oninput();
     $('temp').oninput();
@@ -397,6 +415,7 @@
       rows([['Tool list','Empty'],['Lookup','Skipped'],['Evidence','No current reading available']]));
     html('turn',rows([['User',message],['Tool result',enabled?reading+' · '+sky:'No report'],['Assistant',response()]]));
     text('final',response()+' (Simulation)');
+    refreshLabs();
     resetPlayback();
   }
   $('change').onclick=()=>{
@@ -412,9 +431,10 @@
     const {key,value}=b.dataset;
     state[key]=value;
     refreshOptions();
+    refreshLabs();
     if (key==='delivery') { resetPlayback(); play(); }
     else if (['unit','tool','budget'].includes(key)) updatePath();
-    else network();
+    else if (['link','ip','connection','access','protocol'].includes(key)) network();
     schedule();
   });
 
@@ -437,6 +457,7 @@
     text('play','Replay');
   }
   function play() {
+    if (!animate) return finish();
     if(running) {
       cancelAnimationFrame(running);
       running=null;

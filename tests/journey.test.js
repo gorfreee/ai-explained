@@ -46,7 +46,7 @@ const {transcript,bibliography} = require('../scripts/transcript.js');
 const vm = require('node:vm');
 
 test('each step offers two explanations and traceable sources', () => {
-  assert.equal(story.length,30);
+  assert.equal(story.length,53);
   assert.deepEqual([...new Set(story.map(s=>s.chapter))],chapters.map((_,i)=>i));
   for (const step of story) {
     assert.equal(new Set(step.copy).size,2);
@@ -61,6 +61,7 @@ test('each step offers two explanations and traceable sources', () => {
 test('each stop has a visual, unique controls, resolvable local assets and links', () => {
   const read = path=>fs.readFileSync(path,'utf8');
   const scope=vm.createContext({journey:require('../js/model.js')});
+  vm.runInContext(read('js/experiments.js'),scope);
   vm.runInContext(read('js/visuals.js'),scope);
   let page=read('index.html');
   for(const s of story) {
@@ -85,14 +86,15 @@ test('the map covers the story and its shared SVG references resolve', () => {
   for(const [,id] of svg.matchAll(/url\(#(.*?)\)/g)) assert.ok(svg.includes('id="'+id+'"'),id);
   const ids=story.map(s=>s.id);
   assert.equal(new Set(ids).size,ids.length);
-  assert.deepEqual(ids.slice(0,4),['click','cpu','input','chrome']);
-  assert.deepEqual(ids.slice(ids.indexOf('adapter'),ids.indexOf('router')),['adapter','antenna','wifi']);
-  assert.deepEqual(ids.slice(-4),['stream','return','paint','reply']);
-  assert.deepEqual(story.filter(s=>s.wired?.length===2).map(s=>s.id),['antenna','wifi']);
+  assert.deepEqual(ids.slice(0,7),['click','cpu','logic','input','chrome','binary','dram']);
+  assert.deepEqual(ids.slice(ids.indexOf('adapter'),ids.indexOf('router')),['adapter','coding','antenna','receiver','wifi']);
+  assert.deepEqual(ids.slice(-5),['stream','return','paint','display','reply']);
+  assert.deepEqual(story.filter(s=>s.wired?.length===2).map(s=>s.id),['antenna','receiver','wifi']);
 });
 
 test('flipping one transmitted bit reverses only its own carrier interval', () => {
   const scope=vm.createContext({journey:require('../js/model.js')});
+  vm.runInContext(fs.readFileSync('js/experiments.js','utf8'),scope);
   vm.runInContext(fs.readFileSync('js/visuals.js','utf8'),scope);
   const samples=bits=>scope.phasePath(bits).split(/[ML]/).slice(1).map(pair=>Number(pair.split(' ')[1]));
   const baseline=samples([0,0,0,0]);
@@ -109,4 +111,42 @@ test('flipping one transmitted bit reverses only its own carrier interval', () =
 test('the entry page references the current styles and scripts', () => {
   const page=fs.readFileSync('index.html','utf8');
   assert.equal(require('../scripts/assets.js').versionAssets(page),page,'Run node scripts/assets.js');
+});
+
+function loadLabs() {
+  const scope=vm.createContext({journey:require('../js/model.js'),TextDecoder,TextEncoder});
+  for(const name of ['experiments','visuals']) vm.runInContext(fs.readFileSync('js/'+name+'.js','utf8'),scope);
+  return vm.runInContext('labs',scope);
+}
+
+test('every lab control produces complete, distinct diagrams in both tool paths',()=>{
+  const {views,controls,defaults}=loadLabs();
+  assert.equal(Object.keys(views).length,23);
+  assert.deepEqual(Object.keys(controls),Object.keys(views));
+  for (const [id,[key,labels,values]] of Object.entries(controls)) {
+    assert.ok(story.some(s=>s.id===id));
+    for (const tool of ['on','off']) {
+      const scenes=labels.map((_,i)=>views[id]({...defaults,city:'Madrid',unit:'F',tool,[key]:values?.[i]??String(i)},[0,1,1,1]));
+      assert.equal(new Set(scenes).size,labels.length,id);
+      for(const scene of scenes) {
+        assert.match(scene,/class="instrument"/);
+        assert.doesNotMatch(scene,/NaN|undefined|\[object Object\]/);
+      }
+    }
+  }
+});
+
+test('the byte, memory, transmission and response views agree with their inputs',()=>{
+  const {views,defaults}=loadLabs();
+  const state={...defaults,city:'Madrid',char:'’',unit:'F'};
+  assert.match(views.binary(state),/226 · 128 · 153/);
+  assert.match(views.dram(state),/11100010/);
+  assert.match(views.receiver(state,[0,1,1,0]),/0 1 1 0/);
+  assert.match(views.layers({...state,protocol:'h3',link:'wired'}),/Ethernet frame.*QUIC/);
+  assert.match(views.execution(state),/79°F/);
+  assert.match(views.execution({...state,budget:'short'}),/26°C/);
+  assert.doesNotMatch(views.execution({...state,tool:'off'}),/°/);
+  assert.match(views.detokenize({...state,part:'1'}),/incomplete character/);
+  assert.match(views.detokenize(state),/<mark>’<\/mark>/);
+  assert.match(views.multiply({...state,x:'2'}),/3 × 2 \+ 2 × 1 = 8/);
 });

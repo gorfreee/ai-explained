@@ -4,10 +4,11 @@ function createExplorer({state, open, onMap, motion, reply, advanced}) {
   const pad = n=>String(n).padStart(2,'0');
   const viewport=$('viewport'), world=$('world'), circuit=$('circuit');
   const first=chapters.map((_,ch)=>story.findIndex(s=>s.chapter===ch));
-  const names=['Your device','Local network','Internet','Servers','Context','Inference','Tools','Response'];
-  const labels=['Click to request','Packets to signals','Routing & encryption','Checks & dispatch','Text to tokens','Token prediction','Weather lookup','Stream to pixels'];
+  const names=chapters;
+  const labels=['Input and memory','HTTP and encryption','Signal transmission','Routing and fibre','Checks & dispatch','Text to tokens','Token prediction','Weather lookup','Stream to pixels'];
   const summaries=()=>advanced()?[
     'The USB controller writes a button report to memory. CPU instructions turn that input into a Chrome event and a Fetch request.',
+    'DNS resolves the hostname if needed. The browser sends the request over a new or existing HTTPS connection.',
     state.link==='wifi'?'The adapter reads a packet from memory. Its radio maps coded bits to symbols across many tones.':'The Ethernet adapter converts coded data into differential signals on twisted pairs.',
     state.protocol==='h2'?'TLS protects HTTP/2 over TCP. Routers use IP prefixes to select the next hop.':'QUIC integrates TLS and carries HTTP/3 streams over UDP. Routers forward IP packets.',
     'An edge proxy terminates TLS. Session and authorization checks precede the application handoff in this example.',
@@ -17,6 +18,7 @@ function createExplorer({state, open, onMap, motion, reply, advanced}) {
     state.delivery==='stream'?'The client reassembles streamed events and updates the DOM. Chrome can batch several updates in one frame.':'The client waits for the full body before rendering the reply. Layout and rasterization turn text into pixels.'
   ]:[
     'You click Send. Chrome turns “'+journey.question(state.city)+'” into a request.',
+    'Chrome prepares the question for delivery, looks up the address if needed and encrypts the request.',
     state.link==='wifi'?'Your laptop encodes bits in radio waves. Your router forwards the packets to your provider.':'Your adapter sends a frame over Ethernet. The router forwards packets to your provider.',
     'Routers use addresses to move encrypted data. Only the HTTPS endpoints can read the question.',
     'The service checks your session and sends the request to an available application server.',
@@ -31,7 +33,7 @@ function createExplorer({state, open, onMap, motion, reply, advanced}) {
     <span class="sub">${labels[i]}</span></button>`).join('');
   const nodes=[...$('nodes').children];
   $('tree').innerHTML=names.map((name,i)=>`<details>
-    <summary>${svg(icons[i])}${name}</summary>
+    <summary>${svg(chapterIcons[i])}${name}</summary>
     ${story.map((s,j)=>s.chapter===i?`<a href="#${s.id}"><small>${pad(j+1)}</small>${s.topic}</a>`:'').join('')}
     </details>`).join('');
   const entries=[...$('tree').querySelectorAll('a')];
@@ -45,14 +47,14 @@ function createExplorer({state, open, onMap, motion, reply, advanced}) {
       $('tree').scrollTop+=rect.top-innerHeight*.46;
   }
   function layout() {
-    const cols=viewport.clientWidth<760?2:4;
+    const cols=3;
     if (cols===columns || !viewport.clientWidth) return;
     columns=cols;
-    const width=cols*300, height=8/cols*300;
+    const width=cols*300, height=300*Math.ceil(nodes.length/cols);
     circuit.setAttribute('viewBox',`0 0 ${width} ${height}`);
     const points=nodes.map((node,i)=>{
       const row=Math.floor(i/cols), col=row%2?cols-1-i%cols:i%cols;
-      const x=150+300*col, y=104+300*row+(cols===4?(col%2? -14:14):0);
+      const x=150+300*col, y=104+300*row;
       node.style.left=x/width*100+'%';
       node.style.top=y/height*100+'%';
       return {x,y};
@@ -65,7 +67,7 @@ function createExplorer({state, open, onMap, motion, reply, advanced}) {
       const angle=vertical?90:dir===1?-12:192;
       return `<g><path class="halo" d="${path}"/><path class="rail" d="${path}"/>
         <path class="spark" pathLength="100" d="${path}" style="--i:${i}"/>
-        <path class="tip" transform="translate(${vertical?x+bend*136.5:(p.x+x)/2} ${(p.y+y)/2}) rotate(${vertical || cols===4?angle:dir===1?0:180})" d="M-5-6l8 6-8 6"/></g>`;
+        <path class="tip" transform="translate(${vertical?x+bend*136.5:(p.x+x)/2} ${(p.y+y)/2}) rotate(${vertical?angle:dir===1?0:180})" d="M-5-6l8 6-8 6"/></g>`;
     }).join('');
   }
   new ResizeObserver(layout).observe(viewport);
@@ -105,17 +107,17 @@ function createExplorer({state, open, onMap, motion, reply, advanced}) {
       if(j===selected) node.setAttribute('aria-current','step');
       else node.removeAttribute('aria-current');
     });
-    $('tour-title').textContent=pad(selected+1)+' / 08   ·   '+names[selected];
+    $('tour-title').textContent=pad(selected+1)+' / '+pad(names.length)+'   ·   '+chapterTitles[selected];
     $('summary').textContent=summaries()[selected];
     $('backward').disabled=selected===0;
-    $('forward').disabled=selected===7;
-    $('inspect').setAttribute('aria-label','Look inside '+story[step].topic);
+    $('forward').disabled=selected===names.length-1;
+    $('inspect').setAttribute('aria-label','View steps from '+story[step].topic);
     $('world').classList.toggle('ethernet',state.link==='wired');
     $('world').classList.toggle('no-tool',state.tool==='off');
     const captions=[...labels];
-    if(state.tool==='off') captions[6]='Lookup skipped';
-    if(state.link==='wired') captions[1]='Copper Ethernet';
-    if(state.delivery==='wait') captions[7]='Reply to pixels';
+    if(state.tool==='off') captions[7]='Lookup skipped';
+    if(state.link==='wired') captions[2]='Copper Ethernet';
+    if(state.delivery==='wait') captions[8]='Reply to pixels';
     nodes.forEach((node,j)=>{
       node.querySelector('.sub').textContent=captions[j];
       node.setAttribute('aria-label','Explore '+names[j]+', '+captions[j]);
@@ -131,11 +133,11 @@ function createExplorer({state, open, onMap, motion, reply, advanced}) {
   }
   function play() {
     if(timer) return pause();
-    if(selected===7) show(0);
+    if(selected===names.length-1) show(0);
     $('watch').innerHTML=svg('M8 5v14m8-14v14')+'Pause';
     function advance() {
       show(first[selected+1]);
-      if(selected===7) pause();
+      if(selected===names.length-1) pause();
       else timer=setTimeout(advance,5300);
     }
     timer=setTimeout(advance,5300);

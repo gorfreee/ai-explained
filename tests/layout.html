@@ -48,7 +48,7 @@
     one('.brand').click();
     await settle();
     assert(doc.body.dataset.view==='map','Expected map');
-    assert(doc.querySelectorAll('.stop').length===8,'Missing chapter');
+    assert(doc.querySelectorAll('.stop').length===9,'Missing chapter');
     assert(doc.querySelectorAll('#levels button').length===2,'Incorrect depth count');
     const box=one('#viewport').getBoundingClientRect();
     for(const label of doc.querySelectorAll('.place')) {
@@ -66,6 +66,21 @@
     one('#trace-cpu').click();
     assert(one('#bus').dataset.event==='1','Interrupt not shown');
     one('#levels button:last-child').click();
+    one('#tree a[href="#binary"]').click();
+    await settle();
+    one('#binary [data-value="’"]').click();
+    assert(doc.querySelectorAll('#binary .bit-row').length===3,'Expected three UTF-8 bytes');
+    doc.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));
+    await settle();
+    assert(one('.active').id==='dram' && one('#dram .lab').textContent.includes('226'),'Lost byte at RAM');
+    one('#tree a[href="#display"]').click();
+    await settle();
+    one('#display [data-value="2"]').click();
+    assert(one('#display .lab').textContent.includes('G 168'),'Display channel missing');
+    one('#tree a[href="#multiply"]').click();
+    await settle();
+    one('#multiply [data-value="2"]').click();
+    assert(one('#multiply .lab').textContent.includes('= 8'),'Matrix calculation missing');
     one('#all-steps').click();
     one('#contents a[href="#antenna"]').closest('details').open=true;
     one('#contents a[href="#antenna"]').click();
