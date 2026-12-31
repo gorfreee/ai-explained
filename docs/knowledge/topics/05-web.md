@@ -1,0 +1,15 @@
+# 05 · The web and browsers
+
+Opening a URL is a useful journey through the previous domains, with new browser-specific concepts.
+
+| ID | Concept | Basic | Advanced | Prerequisites |
+| --- | --- | --- | --- | --- |
+| WEB-01 | URLs, browser and web servers | A URL identifies a resource using a scheme, host and often a path. Chrome or another browser requests resources from a web server and displays them. | Origins (scheme, host, port), URL resolution, query strings, navigation, redirects, cache and connection reuse affect what is requested. | INT-05, INT-06 |
+| WEB-02 | HTTP requests and responses | HTTP is the web's application protocol: a client sends a method and target, and a server returns a status, headers and possibly a body. GET commonly reads; POST commonly submits. | HTTP semantics, safe/idempotent methods, content types, caching, header/body boundaries and HTTP/1.1, HTTP/2 or HTTP/3; framing varies by version. | WEB-01, INT-07 |
+| WEB-03 | HTML, CSS and JavaScript | HTML describes content and structure; CSS controls appearance and layout; JavaScript provides behavior. The browser downloads or obtains these resources and interprets them. | Resources, DOM/CSSOM, parsing, script execution and modules, rendering, layout, paint and compositing; downloading code differs from rendering pixels. | WEB-02, SW-01 |
+| WEB-04 | Interaction and application state | Clicking a button creates an input event; app code responds, changes what you see and may make a network request. State is the information the app currently holds. | Event dispatch, event loop, async tasks, promises, state updates, browser process isolation, render scheduling and cancellation. | DEV-06, WEB-03, SW-03 |
+| WEB-05 | Browser storage, cookies and sessions | Browsers store some data locally. Cookies can accompany eligible requests, for example to identify a login session. Local state is not necessarily shared across devices. | Cookies, session identifiers, local/session storage, IndexedDB, cache and memory differ; cookie attributes, origin rules and storage lifetime matter. | WEB-02, WEB-04 |
+| WEB-06 | Web APIs | A web application may fetch data from an API instead of downloading a new page. APIs let frontends and other programs call services using agreed requests and responses. | REST-style resources, JSON, GraphQL as an alternative, validation, status codes, async requests, streaming and cross-origin policies. | SW-06, WEB-02 |
+| WEB-07 | Frontend, server-side rendering and static sites | The frontend is what users interact with. A static host can deliver prebuilt files, while a server can also generate pages for requests. JavaScript may enhance either approach. | Client rendering, pre-rendering/SSG, SSR, hydration, caching and dynamic routes have trade-offs in performance, complexity and SEO. Static hosting does not preclude API calls. | WEB-03, WEB-06 |
+
+**Outcome:** explain why a page still has code running on your device, why a server is not always generating every page, and what happens when the page requests data.

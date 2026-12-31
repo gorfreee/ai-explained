@@ -1,4 +1,18 @@
-# AI Explained · How an AI chat works
+# AI Explained
+
+## Current phase: technology knowledge base
+
+The interactive AI-chat prototype is parked while we organize the knowledge and learning journeys first. The wider aim is to explain technology end to end to curious readers and people building products with AI.
+
+- [Knowledge base overview and concept catalog](docs/knowledge/README.md)
+- [Learning journeys](docs/knowledge/journeys.md)
+- [Architecture choices](docs/knowledge/architecture-choices.md)
+- [Plain reading preview on GitHub Pages](https://gorfreee.github.io/ai-explained/docs/knowledge/)
+- [Working direction and open questions](docs/knowledge/working-guide.md)
+
+Edit the Markdown in `docs/knowledge/`, then run `node scripts/knowledge.js` to validate references and regenerate the standalone preview (`node scripts/knowledge.js --check` checks without writing). Commit directly to main. No PRs.
+
+## Parked prototype · How an AI chat works
 
 Follow a question about the weather from the mechanical switch under a mouse button to the pixels of a streamed answer. The experience has 53 stops across nine chapters. Switch between Basic and Advanced anywhere. Each level keeps the complete route.
 

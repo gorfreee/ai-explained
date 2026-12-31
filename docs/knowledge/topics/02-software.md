@@ -1,0 +1,16 @@
+# 02 · Operating systems and software
+
+Hardware is a substrate. Software gives it tasks and the operating system coordinates access to shared resources.
+
+| ID | Concept | Basic | Advanced | Prerequisites |
+| --- | --- | --- | --- | --- |
+| SW-01 | Programs, code and execution | Source code describes instructions. A compiler, interpreter or runtime makes them executable on a computer. An installed app may contain several programs and resources. | Distinguish source, machine code, bytecode, runtime and JIT compilation; a program uses an instruction set and platform APIs rather than directly controlling every transistor. | DEV-04 |
+| SW-02 | Operating system and kernel | Windows, macOS, Linux, Android and iOS manage programs, memory, files, devices and permissions. Apps usually ask the OS for access to hardware. | System calls, kernel/user mode, drivers, resource management and protection boundaries explain what runs with which privileges. | SW-01, DEV-06 |
+| SW-03 | Processes, threads and scheduling | A running program is a process. Threads represent work inside a process; the OS schedules work across CPU cores and keeps applications responsive. | Context switching, synchronization, race conditions, blocking I/O, async event loops and multicore execution distinguish concurrent from parallel work. | SW-02 |
+| SW-04 | Virtual memory, files and permissions | The OS gives each program memory and a way to read and write files. Permissions determine which users and programs may access them. | Address spaces, page tables, virtual memory, file descriptors, file systems, caches and access control isolate processes and organize storage. | SW-02, DEV-05 |
+| SW-05 | Libraries, packages and frameworks | Developers reuse code instead of making everything from scratch. Libraries supply functions; frameworks provide a structure for building an application. | Dependency graphs, package managers, version constraints, lockfiles, runtime environments and supply-chain risk influence repeatability and maintenance. | SW-01 |
+| SW-06 | Interfaces, APIs and data formats | Components communicate through agreed interfaces. An API defines what other code can ask a component to do; formats such as JSON describe the data they exchange. | Contracts, serialization, schemas, input validation, compatibility and error semantics are distinct from transport; not all APIs are web APIs. | SW-01, DEV-02 |
+| SW-07 | Local execution versus remote services | Code may run on your device, another machine or both. An application can show a result locally while obtaining information from a remote service. | Process boundaries, inter-process communication, sockets and remote calls exchange data rather than share local memory automatically; failures and latency matter. | SW-03, SW-06 |
+| SW-08 | Development tools and debugging | An editor, terminal, debugger and logs help write, run and diagnose a program. An AI coding assistant can help operate them but is not a substitute for checking results. | Breakpoints, stack traces, environment variables, reproducible commands, profiling and test fixtures distinguish a code problem from an environment problem. | SW-01, SW-05 |
+
+**Outcome:** explain how an app goes from code to a running process and why an operating system, a runtime and an application are different layers.

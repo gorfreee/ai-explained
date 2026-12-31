@@ -1,0 +1,15 @@
+# 08 · Security and operations
+
+Building a feature is different from safely running it for real users. These concepts are cross-cutting and should enter journeys as soon as the relevant responsibility appears.
+
+| ID | Concept | Basic | Advanced | Prerequisites |
+| --- | --- | --- | --- | --- |
+| OPS-01 | Trust boundaries and threat modeling | Decide what is public, what must be protected and which components can legitimately access it. Assume data from clients and external services needs checking. | Map assets, actors, entry points and trust boundaries; validate inputs and enforce server-side access and least privilege. | DATA-01, DATA-05 |
+| OPS-02 | Secrets and configuration | API keys, passwords and signing keys are secrets. Store sensitive configuration where authorized code can use it without exposing it in frontend bundles or public repositories. | Secret stores, rotation, scoped credentials, environment-specific configuration, logging redaction and build-time versus runtime values. | BUILD-02, BUILD-05, DATA-06 |
+| OPS-03 | Application and dependency security | Bugs and unsafe dependencies can expose data or allow unwanted actions. Maintain dependencies and verify that users cannot access other users' information. | Injection, XSS, CSRF, SSRF, broken access control, secure defaults, dependency provenance, vulnerability scanning and tests of negative permission cases. | OPS-01, OPS-02, SW-05 |
+| OPS-04 | Privacy and data lifecycle | Collect only needed information; understand where it is processed, who can see it, how long it is retained and how it can be deleted. | Data inventories, access logs, retention/deletion pipelines, encryption at rest, key management and third-party processing controls. Legal duties depend on jurisdiction and use case. | DATA-02, DATA-04, OPS-01 |
+| OPS-05 | Observability and troubleshooting | Logs record events, metrics show measurements over time, and traces can follow a request across components. They help identify failures and performance problems. | Structured logs, request correlation, telemetry sampling, error monitoring, service-level objectives, alerts and privacy-aware telemetry. | DATA-01, BUILD-05 |
+| OPS-06 | Reliability and recovery | Services sometimes fail. Design for graceful errors, backups, restore procedures, safe retries and rollback; know what happens if a provider is unavailable. | Timeouts, retry/backoff with idempotency, circuit breakers, redundancy, incident response, RPO/RTO, restore drills and disaster recovery. | DATA-04, DATA-07, OPS-05 |
+| OPS-07 | Product analytics and costs | Track whether features work for users and what running them costs. Separate product events from operational telemetry; avoid collecting needless personal data. | Event design, funnels, retention cohorts, sampling/bias, unit economics, bandwidth/storage/inference usage, cost ceilings and usage alerts. | OPS-04, OPS-05, DATA-06 |
+
+**Outcome:** before releasing a real product, name its trust boundaries, operational dependencies, likely failure modes and how you would measure or recover from them.

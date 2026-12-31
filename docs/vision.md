@@ -1,12 +1,26 @@
 # Product direction
 
-## What the visitor should be able to explain
+## Current direction (December 2026)
+
+The project is in a documentation-first phase. The owner wants to park visual and interaction design while developing a reusable, concise knowledge base for a broader audience: technologically curious people, including non-specialists building businesses or software with AI. The scope expands from one AI-chat request to devices, operating systems, networking, the internet, the web, software delivery, backend and data systems, security/operations, AI foundations and LLM systems.
+
+Basic and Advanced remain two depths of the same concepts. Organize canonical concepts and prerequisites separately from the ordered journeys that reuse them. Retain the original AI-chat lifecycle as a central integration journey. Do not redesign, remove or extend the legacy visual website until the owner explicitly resumes that phase.
+
+See the [new knowledge base](knowledge/README.md), [journeys](knowledge/journeys.md) and [working guide](knowledge/working-guide.md) for the provisional information architecture. A separately generated plain reading preview may be served from the existing GitHub Pages site to make the documentation easier to review.
+
+---
+
+## Previous direction — parked prototype
+
+The following is retained as historical design and coverage guidance. It describes the earlier narrower visual experience, not the current curriculum's scope.
+
+### What the visitor should be able to explain
 
 Someone clicks Send in an AI chat. By the time the reply appears, the visitor should be able to follow the evidence from the first input event to the rendered pixels. At any point they should be able to answer three questions. What represents my message now? Which component can see or change it? What has to happen next?
 
 Start with technologically curious readers. Keep the scope on the lifecycle of one message. Introduce pieces of networking, computing and machine learning where they help explain that journey. Leave a general AI encyclopedia, training curriculum and vendor comparisons outside this scope.
 
-## Stable design goals
+### Stable design goals
 
 - Offer Basic and Advanced throughout. Give readers a visual overview with zoom and expandable chapters as well as a continuous reading view. Carry the selected step and experiment choices between views.
 - Build a continuous experience. Scrolling should cause a visible change of scale, viewpoint or representation that reveals a mechanism. A reader should be able to go backwards, pause and inspect the same moment.
@@ -18,7 +32,7 @@ Start with technologically curious readers. Keep the scope on the lifecycle of o
 
 Start with the question already typed. Use descriptive educational titles. Show how each representation is produced at least once, then refer back to that mechanism when it recurs. Keep the click report separate from the text buffer, and distinguish encoded characters from encrypted link traffic.
 
-## Coverage to preserve
+### Coverage to preserve
 
 1. **Device.** Mechanical input, firmware, HID, USB controller, RAM, CPU interrupts, OS, Chrome event targeting, JavaScript, the user-visible message and Fetch. Distinguish the HTTP body, headers, session credentials and conversation identifier.
 2. **Browser and network protocols.** Connection reuse, DNS cache and resolver, HTTPS, encapsulation, retransmission and ordering.
@@ -30,10 +44,10 @@ Start with the question already typed. Use descriptive educational titles. Show 
 8. **Tools.** Optional structured calls, permission checks, execution outside the model, results re-entering context and the possible extra inference pass.
 9. **Response.** Stop conditions, text decoding, stream framing, buffering, network return, incremental rendering, cancellation and possible conversation persistence.
 
-## Evidence and honesty
+### Evidence and honesty
 
 Use standards for protocols, authoritative implementation documentation for specific systems and primary papers for model mechanisms. Link them at the relevant step. Name assumptions and distinguish common patterns, optional paths and vendor examples. An API example does not document a private chat product. Do not claim to know proprietary prompts, model dimensions, private network routes or internal safety order.
 
-## Current experiment, open to revision
+### Current experiment, open to revision
 
 The 53-stop sequence, Chrome on a desktop, a weather question, dark macro imagery and a lime signal are design proposals. Keep or change them based on comprehension and experience. A useful evaluation asks a reader to explain why an on-screen bubble can precede server receipt, how a cookie differs from a system message, why a fresh weather reading needs a source, and why text may appear before generation finishes.
