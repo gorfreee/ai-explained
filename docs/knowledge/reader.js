@@ -32,6 +32,7 @@
     else link.removeAttribute('aria-current');
   }
   let first = true;
+  let searchFocus = null;
   function show() {
     const target = findTarget();
     const previouslyFocused = document.activeElement?.closest('.panel');
@@ -58,11 +59,12 @@
     }
     depth.hidden = group !== 'concepts';
     document.title = panel.querySelector('h2').textContent + ' — AI Explained';
-    if (!first && previouslyFocused && previouslyFocused !== panel) {
-      const destination = target?.closest('.concept') || panel.querySelector('h2');
+    if (searchFocus === target?.id || (!first && previouslyFocused && previouslyFocused !== panel)) {
+      const destination = searchFocus === target?.id ? (target === panel ? panel.querySelector('h2') : target) : target?.closest('.concept') || panel.querySelector('h2');
       destination.tabIndex = -1;
       destination.focus({ preventScroll: true });
     }
+    searchFocus = null;
     // Native fragment scrolling may run before the target panel is unhidden.
     if (target && target !== panel && panel.contains(target)) {
       requestAnimationFrame(() => target.scrollIntoView({block: 'start'}));
@@ -71,6 +73,14 @@
     }
     first = false;
   }
+  document.addEventListener('knowledge-search:open', event => {
+    const { id, advanced } = event.detail;
+    if (!document.getElementById(id)) return;
+    if (advanced) setDepth('advanced');
+    searchFocus = id;
+    if (location.hash === '#' + id) show();
+    else location.hash = '#' + id;
+  });
   picker.addEventListener('change', () => { location.hash = picker.value; });
   // Keep the skip link from becoming a routing fragment.
   document.querySelector('.skip').addEventListener('click', event => {

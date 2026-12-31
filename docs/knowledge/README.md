@@ -6,6 +6,8 @@ This is the documentation-first curriculum of AI Explained. The aim is to help a
 
 ## How to explore
 
+Use the search bar in the reading preview (Ctrl/Command+K or /) to look across concept names, IDs, Basic and Advanced explanations, journey steps and supporting documents. Results link to the matching passage; filter by content type to narrow broad searches.
+
 - **[Concept catalog](topics/01-devices.md)** — ten connected domains, each with short explanations at two depths.
 - **[Learning journeys](journeys.md)** — ordered routes through the same concepts for specific questions and projects.
 - **[Architecture choices](architecture-choices.md)** — what changes as a business website becomes a real application.

@@ -95,3 +95,47 @@ tr:last-child td { border-bottom: 0 }
  .header, .sidebar, .depth { display: none !important }
  .layout { display: block; padding: 0 }
 }
+
+/* Search shares the reader's existing neutral palette and never changes page layout on query. */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0 }
+.knowledge-search { position: relative; max-width: 62rem; margin-top: .9rem; z-index: 4 }
+.search-field { display: flex; align-items: center; gap: .65rem; padding: 0 .85rem; min-height: 2.85rem; background: var(--bg); border: 1px solid var(--line); border-radius: .55rem }
+.search-field:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; background: var(--surface) }
+.search-icon { flex: 0 0 1rem; height: 1rem; border: 1.7px solid var(--muted); border-radius: 50%; position: relative; margin-right: .18rem }
+.search-icon::after { content: ''; position: absolute; width: .43rem; height: 1.7px; background: var(--muted); right: -.32rem; bottom: -.14rem; transform: rotate(45deg); transform-origin: left center }
+.search-field input { min-width: 0; flex: 1; width: 100%; color: var(--text); font: inherit; background: transparent; padding: .55rem 0; border: 0; outline: 0; appearance: none }
+.search-field input::-webkit-search-cancel-button { display: none }
+.search-field input::placeholder { color: var(--muted); opacity: 1 }
+.search-shortcut { white-space: nowrap; font: .77rem/1.3 system-ui,sans-serif; color: var(--muted); padding: .16rem .35rem; border: 1px solid var(--line); border-radius: .28rem }
+.search-clear { flex: 0 0 auto; border: 0; background: transparent; color: var(--muted); font-size: 1.4rem; line-height: 1; padding: .4rem; border-radius: .3rem }
+.search-clear:hover { background: var(--selected); color: var(--text) }
+.search-results { position: absolute; top: calc(100% + .35rem); left: 0; right: 0; max-height: min(60vh, 32rem); max-height: min(60dvh, 32rem); overflow: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--line); border-radius: .6rem; box-shadow: 0 .5rem 1.6rem #0002; scrollbar-gutter: stable }
+.search-toolbar { position: sticky; top: 0; z-index: 1; background: var(--surface); padding: .65rem .8rem .45rem; border-bottom: 1px solid var(--line) }
+.search-filters { display: flex; gap: .3rem; flex-wrap: wrap }
+.search-filters button { border: 1px solid var(--line); border-radius: .35rem; padding: .26rem .55rem; background: var(--surface); font-size: .8rem; color: var(--muted); font-weight: 600 }
+.search-filters button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: var(--selected) }
+.search-status { margin: .45rem 0 0; font-size: .8rem; color: var(--muted) }
+.search-list { list-style: none; padding: 0; margin: 0 }
+.search-list li { margin: 0; max-width: none; border-bottom: 1px solid var(--line) }
+.search-list li:last-child { border-bottom: 0 }
+.search-result { display: grid; gap: .18rem; padding: .72rem .9rem; color: var(--text); text-decoration: none; scroll-margin-top: 6rem; overflow-wrap: anywhere }
+.search-result:hover, .search-result:focus-visible { background: var(--selected); outline: 2px solid var(--accent); outline-offset: -2px }
+.search-meta { color: var(--muted); font-size: .73rem; line-height: 1.4 }
+.search-title { color: var(--accent); line-height: 1.35; font-size: .98rem }
+.search-excerpt { color: var(--text); font-size: .86rem; line-height: 1.45 }
+.search-result mark { color: inherit; background: var(--target); border-radius: .12rem; font-weight: 650 }
+.search-more { display: block; width: 100%; padding: .65rem; border: 0; border-top: 1px solid var(--line); color: var(--accent); background: var(--surface); font-size: .88rem; font-weight: 600 }
+.search-more:hover { background: var(--selected) }
+[data-search-block] { scroll-margin-top: 1.25rem }
+[data-search-block]:target { outline: 2px solid var(--accent); outline-offset: 2px }
+@media (max-width: 760px) {
+  .knowledge-search { margin-top: .7rem }
+  .search-shortcut { display: none }
+  .search-field { padding-inline: .7rem }
+  .search-field input { font-size: 1rem }
+  .search-toolbar { padding-inline: .6rem }
+  .search-filters { gap: .25rem }
+  .search-filters button { font-size: .75rem; padding-inline: .4rem }
+  .search-result { padding: .65rem .7rem; scroll-margin-top: 8rem }
+  .search-results { max-height: min(58dvh, 29rem) }
+}

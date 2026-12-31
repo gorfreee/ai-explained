@@ -129,6 +129,9 @@ function conceptCard(row, name) {
 function render(name, source, group, id = anchor(name)) {
   const lines = source.trim().split('\n');
   const out = [];
+  let block = 0;
+  const blockId = () => id + '-block-' + (++block);
+  const searchable = (target, kind) => ' id="' + target + '" data-search-block="' + kind + '"';
   for (let i = 0; i < lines.length;) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
@@ -144,28 +147,30 @@ function render(name, source, group, id = anchor(name)) {
         const steps = header[0] === 'Step' && header[2] === 'Concepts';
         out.push('<div class="table-wrap"><table' + (steps ? ' class="journey-steps"' : '') + '><thead><tr>' +
           header.map(cell => '<th scope="col">' + inline(cell, name) + '</th>').join('') + '</tr></thead><tbody>');
-        for (const row of cells) {
-          out.push('<tr>' + row.map((cell, j) => '<td>' + (steps && j === 2 ? conceptRefs(cell) : inline(cell, name)) + '</td>').join('') + '</tr>');
+        const tableId = blockId();
+        for (const [index, row] of cells.entries()) {
+          const rowId = steps ? id + '-step-' + row[0] : tableId + '-row-' + (index + 1);
+          out.push('<tr' + searchable(rowId, steps ? 'step' : 'row') + '>' + row.map((cell, j) => '<td>' + (steps && j === 2 ? conceptRefs(cell) : inline(cell, name)) + '</td>').join('') + '</tr>');
         }
         out.push('</tbody></table></div>');
       }
     } else if (/^#{1,6} /.test(line)) {
       const m = /^(#+) (.*)$/.exec(line);
       const n = Math.min(6, m[1].length + 1);
-      out.push('<h' + n + '>' + inline(m[2], name, false) + '</h' + n + '>');
+      out.push('<h' + n + (n > 2 ? searchable(blockId(), 'heading') : '') + '>' + inline(m[2], name, false) + '</h' + n + '>');
       i++;
     } else if (/^(?:- |\d+\. )/.test(line)) {
       const ordered = /^\d+\. /.test(line);
       const tag = ordered ? 'ol' : 'ul';
       const pattern = ordered ? /^\d+\. / : /^- /;
-      out.push('<' + tag + '>');
+      out.push('<' + tag + searchable(blockId(), 'list') + '>');
       while (i < lines.length && pattern.test(lines[i])) out.push('<li>' + inline(lines[i++].replace(pattern, ''), name) + '</li>');
       out.push('</' + tag + '>');
     } else {
       const para = [];
       while (i < lines.length && lines[i].trim() && !/^(?:#|\||- |\d+\. )/.test(lines[i])) para.push(lines[i++]);
       if (!para.length) para.push(lines[i++]);
-      out.push('<p>' + inline(para.join(' '), name) + '</p>');
+      out.push('<p' + searchable(blockId(), 'paragraph') + '>' + inline(para.join(' '), name) + '</p>');
     }
   }
   return '<section class="panel" id="' + id + '" data-group="' + group + '">' + out.join('\n') + '</section>';
@@ -195,10 +200,17 @@ function version(file) {
 }
 const html = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
   '<title>AI Explained — Knowledge base</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="' + version('reader.css') + '">' +
-  '<script defer src="' + version('reader.js') + '"></script></head><body>' +
+  '<script defer src="' + version('reader.js') + '"></script><script defer src="' + version('search.js') + '"></script></head><body>' +
   '<a class="skip" href="#content">Skip to content</a><header class="header"><div class="header-inner"><div class="brand-row">' +
   '<a class="brand" href="#doc-readme"><img src="favicon.svg" alt="" width="28" height="28">AI Explained · Knowledge base</a>' +
   '<div class="header-links"><a href="../../">Project home</a><a href="https://github.com/gorfreee/ai-explained/tree/main/docs/knowledge">GitHub</a></div></div>' +
+  '<div class="knowledge-search" id="knowledge-search" role="search" aria-label="Search knowledge base" hidden>' +
+  '<div class="search-field"><label class="sr-only" for="knowledge-query">Search the knowledge base</label>' +
+  '<span class="search-icon" aria-hidden="true"></span><input id="knowledge-query" type="search" placeholder="Search concepts, journeys and explanations…" autocomplete="off" spellcheck="false" maxlength="200" aria-controls="knowledge-results">' +
+  '<button class="search-clear" type="button" aria-label="Clear search" hidden>×</button><kbd class="search-shortcut" aria-hidden="true"></kbd></div>' +
+  '<div class="search-results" id="knowledge-results" hidden><div class="search-toolbar"><div class="search-filters" role="group" aria-label="Filter results">' +
+  ['all', 'concept', 'journey', 'reference'].map((kind, i) => '<button type="button" data-search-filter="' + kind + '" aria-pressed="' + (i === 0) + '">' + ['All', 'Concepts', 'Journeys', 'Other'][i] + '</button>').join('') +
+  '</div><p class="search-status" role="status" aria-live="polite" aria-atomic="true"></p></div><ul class="search-list"></ul><button class="search-more" type="button" hidden>Show more results</button></div></div>' +
   '<nav class="main-nav" aria-label="Knowledge sections">' + nav + '</nav></div></header>' +
   '<noscript><p class="noscript">JavaScript is disabled. All documents are shown below; use the section links to jump between them.</p></noscript>' +
   '<div class="layout"><aside class="sidebar" id="sidebar">' + sidebar('concepts', 'Topics', topics) +
