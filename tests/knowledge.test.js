@@ -25,3 +25,24 @@ test('homepage links to the knowledge reader', () => {
   assert.match(home, /class="knowledge-link" href="docs\/knowledge\/">Knowledge base<\/a>/);
   assert(fs.existsSync(path.join(root, 'docs/knowledge/index.html')));
 });
+
+test('expanded catalog metadata and audit are represented independently of older documents', () => {
+  const base = path.join(root, 'docs/knowledge');
+  const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8');
+  const source = fs.readdirSync(path.join(base, 'topics')).map(name => fs.readFileSync(path.join(base, 'topics', name), 'utf8'));
+  const rows = source.flatMap(md => md.split('\n').filter(line => /^\| [A-Z]+-\d{2} \|/.test(line)));
+  for (const row of rows) {
+    const [id, , , , , scope, related] = row.slice(1, -1).split('|').map(cell => cell.trim());
+    const card = html.match(new RegExp('<article class="concept" id="' + id + '">.*?</article>', 's'))?.[0];
+    assert(card, 'missing concept card: ' + id);
+    assert(card.includes('<span class="concept-code">' + scope + '</span>'));
+    if (related !== '—') for (const ref of related.split(', ')) {
+      assert(card.includes('href="#' + ref + '"'), 'missing related concept ' + ref + ' from ' + id);
+    }
+  }
+  assert(html.includes('id="doc-curriculum-audit" data-group="guide"'));
+  assert(html.includes('href="#doc-curriculum-audit"'));
+  assert(!/transcript\.md|SOURCES\.md/i.test(html));
+  assert(html.includes('rel="icon" href="favicon.svg"'));
+  assert(fs.existsSync(path.join(base, 'favicon.svg')));
+});

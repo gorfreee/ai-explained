@@ -8,7 +8,8 @@ The interactive AI-chat prototype is parked while we organize the knowledge and 
 - [Learning journeys](docs/knowledge/journeys.md)
 - [Architecture choices](docs/knowledge/architecture-choices.md)
 - [Plain reading preview on GitHub Pages](https://gorfreee.github.io/ai-explained/docs/knowledge/)
-- [Working direction and open questions](docs/knowledge/working-guide.md)
+- [Editorial standards and working direction](docs/knowledge/working-guide.md)
+- [Curriculum audit and coverage](docs/knowledge/curriculum-audit.md)
 
 Edit the Markdown in `docs/knowledge/`, then run `node scripts/knowledge.js` to validate references and regenerate the standalone preview (`node scripts/knowledge.js --check` checks without writing). Commit directly to main. No PRs.
 
@@ -16,7 +17,7 @@ Edit the Markdown in `docs/knowledge/`, then run `node scripts/knowledge.js` to 
 
 Follow a question about the weather from the mechanical switch under a mouse button to the pixels of a streamed answer. The experience has 53 stops across nine chapters. Switch between Basic and Advanced anywhere. Each level keeps the complete route.
 
-[Product direction](docs/vision.md) · [Reading transcript](docs/transcript.md) · [Evidence and simulation boundaries](SOURCES.md) · [Contribution workflow](AGENTS.md)
+[Product direction](docs/vision.md) · [Evidence and simulation boundaries](SOURCES.md) · [Contribution workflow](AGENTS.md)
 
 ## Try it
 
@@ -51,6 +52,6 @@ From the repository root, run `python3 -m http.server 8080` and open http://loca
 
 Run `node scripts/transcript.js` after editing the story. Run `node scripts/assets.js` after script or style changes to refresh the cache versions. Run `node --test` from the root with a current Node.js version. Check direct links, both tool paths, navigation, depth switching, keyboard access, motion preferences and narrow screens in a browser.
 
-Inter and IBM Plex Mono are self-hosted. The immersive experience uses JavaScript. The transcript is a reading alternative.
+Inter and IBM Plex Mono are self-hosted. The immersive experience uses JavaScript.
 
 Open [layout checks](tests/layout.html) on the HTTP server and press Run layout checks to exercise the map, step navigation, experiments and reader across four viewport sizes. The viewport buttons also allow manual inspection.

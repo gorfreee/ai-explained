@@ -47,7 +47,7 @@
     sideLinks.forEach(link => mark(link, link.hash === '#' + panel.id));
     mobilePicker.hidden = !hasNav;
     if (hasNav) {
-      pickerLabel.textContent = group === 'concepts' ? 'Topic' : 'Journey';
+      pickerLabel.textContent = group === 'concepts' ? 'Topic' : group === 'journeys' ? 'Journey' : 'Document';
       picker.replaceChildren(...[...nav.querySelectorAll('a')].map(link => {
         const option = document.createElement('option');
         option.value = link.hash;

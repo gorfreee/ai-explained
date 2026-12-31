@@ -10,12 +10,14 @@ const root = path.resolve(__dirname, '..');
 const base = path.join(root, 'docs', 'knowledge');
 const topicPaths = fs.readdirSync(path.join(base, 'topics'))
   .filter(name => name.endsWith('.md')).sort().map(name => 'topics/' + name);
-const paths = ['README.md', ...topicPaths, 'journeys.md', 'architecture-choices.md', 'working-guide.md'];
+const paths = ['README.md', ...topicPaths, 'journeys.md', 'architecture-choices.md', 'working-guide.md', 'curriculum-audit.md'];
 const docs = new Map(paths.map(name => [name, fs.readFileSync(path.join(base, name), 'utf8')]));
 const idPattern = /^[A-Z]+-\d{2}$/;
 const conceptIds = new Set();
 const conceptNames = new Map();
 const prereqs = new Map();
+const related = new Map();
+const parseRefs = cell => cell === '—' ? [] : cell.split(',').map(s => s.trim());
 
 function rows(source) {
   return source.split('\n').filter(line => line.startsWith('|'))
@@ -24,16 +26,25 @@ function rows(source) {
 for (const name of topicPaths) {
   for (const row of rows(docs.get(name))) {
     if (!idPattern.test(row[0])) continue;
-    assert.equal(row.length, 5, name + ': malformed concept row');
+    assert.equal(row.length, 7, name + ': malformed concept row');
+    assert(['Core', 'Extension'].includes(row[5]), row[0] + ': invalid scope');
     assert(!conceptIds.has(row[0]), 'Duplicate ID: ' + row[0]);
     assert(row.slice(1).every(Boolean), 'Incomplete concept: ' + row[0]);
     conceptIds.add(row[0]);
     conceptNames.set(row[0], row[1]);
-    prereqs.set(row[0], row[4] === '—' ? [] : row[4].split(',').map(s => s.trim()));
+    prereqs.set(row[0], parseRefs(row[4]));
+    related.set(row[0], parseRefs(row[6]));
   }
 }
 for (const [id, deps] of prereqs) {
-  for (const dep of deps) assert(conceptIds.has(dep), id + ': unknown prerequisite ' + dep);
+  assert.equal(new Set(deps).size, deps.length, id + ': duplicate prerequisite');
+  for (const dep of deps) assert(conceptIds.has(dep) && dep !== id, id + ': invalid prerequisite ' + dep);
+  const links = related.get(id);
+  assert.equal(new Set(links).size, links.length, id + ': duplicate related link');
+  for (const ref of links) {
+    assert(conceptIds.has(ref) && ref !== id, id + ': invalid related concept ' + ref);
+    assert(!deps.includes(ref), id + ': related link duplicates prerequisite ' + ref);
+  }
 }
 const visited = new Set(), active = new Set();
 function visit(id) {
@@ -46,6 +57,7 @@ function visit(id) {
 }
 for (const id of conceptIds) visit(id);
 for (const [name, source] of docs) {
+  assert(!/transcript\.md|SOURCES\.md/i.test(source), name + ': legacy documentation dependency');
   for (const id of source.match(/\b[A-Z]+-\d{2}\b/g) || []) {
     assert(conceptIds.has(id), name + ': unknown concept ID ' + id);
   }
@@ -55,6 +67,24 @@ for (const [name, source] of docs) {
 }
 const journeyIds = [...docs.get('journeys.md').matchAll(/^## (J\d{2}) · /gm)].map(m => m[1]);
 assert.equal(new Set(journeyIds).size, journeyIds.length, 'Duplicate journey ID');
+// Only references in actual journey steps count toward curriculum coverage.
+const journeyRefs = new Set();
+for (const part of docs.get('journeys.md').split(/(?=^## J\d{2} · )/m).slice(1)) {
+  const stepRows = rows(part).filter(row => /^\d+$/.test(row[0]));
+  assert(stepRows.length > 0, 'Journey without steps: ' + part.split('\n')[0]);
+  stepRows.forEach((row, i) => {
+    assert.equal(row.length, 3, 'Malformed journey step');
+    assert.equal(Number(row[0]), i + 1, 'Nonsequential journey steps');
+    const refs = parseRefs(row[2]);
+    assert(refs.length > 0, 'Journey step without concepts');
+    assert.equal(new Set(refs).size, refs.length, 'Duplicate concept in journey step');
+    for (const id of refs) {
+      assert(conceptIds.has(id), 'Unknown journey concept ' + id);
+      journeyRefs.add(id);
+    }
+  });
+}
+for (const id of conceptIds) assert(journeyRefs.has(id), 'No journey includes ' + id);
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const anchor = name => 'doc-' + name.replace(/\.md$/, '').replace(/[^a-zA-Z0-9-]/g, '-').toLowerCase();
@@ -88,12 +118,13 @@ function conceptRefs(value) {
   }).join(' · ');
 }
 function conceptCard(row, name) {
-  const [id, title, basic, advanced, deps] = row;
+  const [id, title, basic, advanced, deps, scope, links] = row;
   return '<article class="concept" id="' + id + '"><div class="concept-head"><h3>' + inline(title, name) +
-    '</h3><a class="concept-code" href="#' + id + '" aria-label="Link to ' + esc(title) + '">' + id + '</a></div>' +
+    '</h3><span class="concept-code">' + esc(scope) + '</span><a class="concept-code" href="#' + id + '" aria-label="Link to ' + esc(title) + '">' + id + '</a></div>' +
     '<p><span class="level-label">Basic</span>' + inline(basic, name) + '</p>' +
     '<p class="advanced"><span class="level-label">Advanced</span>' + inline(advanced, name) + '</p>' +
-    (deps === '—' ? '' : '<p class="prerequisites"><strong>Prerequisites:</strong> ' + conceptRefs(deps) + '</p>') + '</article>';
+    (deps === '—' ? '' : '<p class="prerequisites"><strong>Prerequisites:</strong> ' + conceptRefs(deps) + '</p>') +
+    (links === '—' ? '' : '<p class="related"><strong>Related:</strong> ' + conceptRefs(links) + '</p>') + '</article>';
 }
 function render(name, source, group, id = anchor(name)) {
   const lines = source.trim().split('\n');
@@ -163,15 +194,16 @@ function version(file) {
   return file + '?v=' + createHash('sha256').update(fs.readFileSync(path.join(base, file))).digest('hex').slice(0, 12);
 }
 const html = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-  '<title>AI Explained — Knowledge base</title><link rel="icon" href="../../favicon.svg"><link rel="stylesheet" href="' + version('reader.css') + '">' +
+  '<title>AI Explained — Knowledge base</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="' + version('reader.css') + '">' +
   '<script defer src="' + version('reader.js') + '"></script></head><body>' +
   '<a class="skip" href="#content">Skip to content</a><header class="header"><div class="header-inner"><div class="brand-row">' +
-  '<a class="brand" href="#doc-readme"><img src="../../favicon.svg" alt="" width="28" height="28">AI Explained · Knowledge base</a>' +
-  '<div class="header-links"><a href="../../">AI chat experience</a><a href="https://github.com/gorfreee/ai-explained/tree/main/docs/knowledge">GitHub</a></div></div>' +
+  '<a class="brand" href="#doc-readme"><img src="favicon.svg" alt="" width="28" height="28">AI Explained · Knowledge base</a>' +
+  '<div class="header-links"><a href="../../">Project home</a><a href="https://github.com/gorfreee/ai-explained/tree/main/docs/knowledge">GitHub</a></div></div>' +
   '<nav class="main-nav" aria-label="Knowledge sections">' + nav + '</nav></div></header>' +
   '<noscript><p class="noscript">JavaScript is disabled. All documents are shown below; use the section links to jump between them.</p></noscript>' +
   '<div class="layout"><aside class="sidebar" id="sidebar">' + sidebar('concepts', 'Topics', topics) +
   sidebar('journeys', 'Learning journeys', [{ id: anchor('journeys.md'), label: 'Journey overview' }, ...journeys]) +
+  sidebar('guide', 'Editorial guides', ['working-guide.md', 'curriculum-audit.md'].map(name => ({ id: anchor(name), label: title(name) }))) +
   '<div class="mobile-picker" hidden><label id="picker-label" for="section-picker">Section</label><select id="section-picker"></select></div></aside>' +
   '<main id="content" tabindex="-1"><div class="depth" role="group" aria-label="Explanation depth" hidden><span>Explanation depth</span><div class="depth-buttons">' +
   '<button type="button" data-depth="basic" aria-pressed="true">Basic</button><button type="button" data-depth="advanced" aria-pressed="false">Advanced</button></div></div>' +
@@ -181,9 +213,10 @@ const html = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta
   journeys.map(j => render('journeys.md', j.source, 'journeys', j.id)).join('\n') +
   render('architecture-choices.md', docs.get('architecture-choices.md'), 'architecture') +
   render('working-guide.md', docs.get('working-guide.md'), 'guide') +
+  render('curriculum-audit.md', docs.get('curriculum-audit.md'), 'guide') +
   '</main></div></body></html>\n';
 
 const output = path.join(base, 'index.html');
 if (process.argv.includes('--check')) assert.equal(fs.readFileSync(output, 'utf8'), html, 'Preview is stale; run node scripts/knowledge.js');
 else fs.writeFileSync(output, html);
-console.log('Knowledge base: ' + conceptIds.size + ' verified concepts, ' + journeyIds.length + ' journeys; ' + (process.argv.includes('--check') ? 'preview current' : 'preview generated') + '.');
+console.log('Knowledge base: ' + conceptIds.size + ' structurally validated concepts, ' + journeyIds.length + ' journeys; ' + (process.argv.includes('--check') ? 'preview current' : 'preview generated') + '.');
