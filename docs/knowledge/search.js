@@ -111,7 +111,7 @@
           const excerpt = ranked[0] || readable.find(c => c.field.kind !== 'related') || readable[0];
           if (terms.length > 1 && candidates.some(({field}) => (' ' + field.normalized + ' ').includes(' ' + raw + ' '))) score += 12;
           const visible = new Set(candidates.filter(c => c.field.kind !== 'advanced').flatMap(c => [...(c.hit?.terms || [])]));
-          const advanced = entry.kind === 'concept' && (excerpt?.field.kind === 'advanced' || (record && visible.size < terms.length && candidates.some(c => c.field.kind === 'advanced' && c.hit)));
+          const advanced = (entry.kind === 'concept' || entry.kind === 'journey') && (excerpt?.field.kind === 'advanced' || (record && visible.size < terms.length && candidates.some(c => c.field.kind === 'advanced' && c.hit)));
           const titleWords = new Set(candidates.filter(c => ['title','id'].includes(c.field.kind)).flatMap(c => [...(c.hit?.words || [])]));
           // Display titles may be composed from a row label, e.g. J03 · Step 5.
           for (const token of tokenize(entry.title)) if (terms.some(t => quality(t, token.word, fuzzy))) titleWords.add(token.word);
@@ -139,7 +139,7 @@
         const title = clean(article.querySelector('h3')?.textContent);
         const basic = clean(article.querySelector('p:not(.advanced):not(.prerequisites):not(.related)')?.textContent).replace(/^Basic\s*/, '');
         const advanced = clean(article.querySelector('.advanced')?.textContent).replace(/^Advanced\s*/, '');
-        entries.push({ id: article.id, kind: 'concept', title, context: panelTitle, fields: [f('id', article.id), f('title', title), f('basic', basic), f('advanced', advanced), f('related', [...article.querySelectorAll('.prerequisites, .related')].map(e => clean(e.textContent) + ' ' + linkedIds(e)).join(' ')), f('context', panelTitle), f('context', article.querySelector('.concept-head .concept-code')?.textContent)] });
+        entries.push({ id: article.id, kind: 'concept', title, context: panelTitle, fields: [f('id', article.id), f('title', title), f('basic', basic), f('advanced', advanced), ...[...article.querySelectorAll('.concept-check, .concept-sources')].map(e => f('body', e.textContent)), f('related', [...article.querySelectorAll('.prerequisites, .related')].map(e => clean(e.textContent) + ' ' + linkedIds(e)).join(' ')), f('context', panelTitle), f('context', article.querySelector('.concept-head .concept-code')?.textContent)] });
       }
       let heading = panelTitle;
       for (const block of panel.querySelectorAll('[data-search-block]')) {
@@ -156,7 +156,7 @@
           entries.push({ id: block.id, kind, title, context: panelTitle === heading ? panelTitle : panelTitle + ' · ' + heading, fields: [f('title', title), f('body', cells.slice(1).map(c => clean(c.textContent)).join(' · ')), f('context', panelTitle)] });
         } else {
           const title = type === 'heading' ? text : heading;
-          entries.push({ id: block.id, kind, title, context: panelTitle, fields: [f(type === 'heading' ? 'title' : 'body', text), f('context', heading)] });
+          entries.push({ id: block.id, kind, title, context: panelTitle, fields: [f(type === 'heading' ? 'title' : block.classList.contains('advanced') ? 'advanced' : 'body', text), f('context', heading)] });
         }
       }
     }

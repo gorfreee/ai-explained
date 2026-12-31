@@ -4,51 +4,30 @@
 
 AI Explained helps technologically curious people, including non-specialists building products with AI, understand how modern digital systems work and make informed architecture decisions. It is not a programming course, vendor manual or encyclopedia. The complete AI chat lifecycle is a central integration journey within a broader curriculum.
 
-The curriculum audit, mechanism recovery and editorial standard are complete at outline level. The next phase is to develop J03 as a pilot lesson before expanding J07 and the remaining journeys. Keep the existing plain reading preview; visual redesign and immersive interactions are out of scope until the owner explicitly resumes that work.
+J03 is the first developed pilot, with its 31 referenced concepts expanded in the catalog. Review the pilot before expanding J04, J07 and the remaining journeys. Keep the existing plain reading preview; visual redesign and immersive interactions are out of scope until the owner explicitly resumes that work.
 
 The knowledge base is independent: all content, references and teaching routes must work without any older prototype documents, code or simulations.
 
-## Concept model
+## Simple concept format
 
-| Field | Editorial requirement |
+Keep one row per concept in its topic Markdown file. The existing ID, name, prerequisites, scope and related links stay stable. The teaching content has just four fields:
+
+| Field | What to write |
 | --- | --- |
-| ID | Stable domain-prefixed identifier; never reuse an old ID for an unrelated idea. |
-| Concept | Descriptive technology or mechanism name. A concept has one canonical home. |
-| Basic | Explain the responsibility and mechanism in plain language; identify the input, output or concrete consequence. Use the actual technical name. |
-| Advanced | Extend the same explanation with the mechanism, data representation, implementation alternatives and constraints. Explain connections instead of listing unexplained terminology. |
-| Prerequisites | Smallest set of material necessary to understand the concept at outline depth; directional, acyclic, never a full learning route. |
-| Scope | Core for main domain knowledge; Extension for optional depth or specialization. Either can appear in any journey. This is separate from Basic/Advanced. |
-| Related | Other helpful concepts that are not requirements. Cross-links can be asymmetric; do not make a prerequisite merely because two ideas often appear together. |
+| Basic | What it is, why it is used, what happens and a concrete example when useful. Write for a non-specialist. |
+| Advanced | Extend Basic with the real mechanism, important boundaries, alternatives or limitations. Define unfamiliar terms rather than pile them up. |
+| Check | One short question or prediction with a concise answer. Test understanding, not memorization. |
+| Sources | One or more direct links to the authoritative documentation or standards reviewed for the explanation. |
 
-Every concept must answer a distinct learner question. Split when two mechanisms have different responsibilities or can be used independently (e.g. retrieval and tool execution). Merge when two labels teach the same thing. Preserve existing IDs and document moved subtopics with a mapping to the surviving concept. Do not duplicate definitions across journeys. Only add scope when it answers a reader's question or supports a named journey.
+Use a few clear sentences at each depth; add detail only if it helps the reader. Include examples, inputs/outputs, boundary caveats and common misconceptions inside Basic or Advanced rather than creating separate mandatory fields. There is no separate lesson file, duplicated definition, status database or approval workflow.
 
-## Curriculum outline versus lesson
+The existing catalog is the source of truth. An outline has Basic and Advanced plus `—` in Check and Sources; a developed concept has both Check and Sources filled in after reviewing the explanation. A source-lead note below a topic is a research starting point for the remaining outlines, not evidence that they have all been verified. The pilot's source review was conducted on 31 December 2026. For a version-sensitive claim link the specific version or section and record the date if relevant.
 
-The topic tables are a concise, structured inventory. They are not finished lessons. A source-lead list is a set of candidate readings, not an assertion that every statement is verified. For the pilot, expand only the relevant concepts to the following lesson standard; use the existing IDs and decide how to store longer explanations without duplicating definitions.
-
-### Lesson structure
-
-1. **Name and learning outcome:** a specific question the reader can answer afterwards.
-2. **Basic:** what it does; why it exists; what goes in and comes out; a concrete example. Prefer two or three well-connected ideas over a long list.
-3. **Advanced:** how it works, with real mechanisms, data structures, constraints and relevant alternatives. Teach unfamiliar vocabulary at the point it is needed or link to its canonical concept.
-4. **System boundaries:** which component owns the data and performs the work; which steps are optional, repeated or parallel; what could go wrong. Include only boundaries that matter to the concept.
-5. **Understanding check:** a short prediction, comparison or explanation rather than memorization. A practical observation is optional where it reveals an actual mechanism.
-6. **Sources:** stable authoritative sources tied to the relevant claims; separate general principles from particular implementations and illustrative examples.
-7. **Relationships:** direct prerequisites, useful related concepts and the journeys in which the concept is used. Derive journey references from the journey outlines rather than creating duplicate lists to maintain.
-
-### Sample outline-to-lesson expansion
-
-DNS (INT-05) is a useful pilot example of the expected structure, not a complete lesson.
-
-- **Outcome:** explain why a domain name, IP address and hosting account are different.
-- **Basic:** A user-friendly domain name identifies a service by name. A DNS resolver obtains records that tell a client where to reach it, when a lookup is needed. Changing the records can change which server a client reaches without changing the domain name.
-- **Advanced:** A recursive resolver uses cached results or follows delegation to an authoritative server. A and AAAA records can supply IP addresses; other records have different purposes. A TTL governs how long a cached answer can be retained; existing connections and caches can make behavior differ across clients.
-- **Boundary:** DNS resolves names, while transport and TLS connect to and protect communication with the service. DNS does not host the website. A lookup itself uses a network path.
-- **Check:** If you change hosting but retain the domain, what changes? Why might two visitors briefly see different results?
-- **Evidence plan:** use DNS standards and authoritative documentation for records, referrals and caching; distinguish the generic mechanism from any particular browser or provider.
-- **Related:** INT-06, WEB-11, BUILD-06. Used in J03, J04 and J07.
+For an example, see INT-05 (DNS) and WEB-02 (HTTP). Reuse existing concepts across journeys. Add a new ID only for a genuinely distinct idea, never reuse an old ID, and keep prerequisites directional, minimal and acyclic. Related references link useful non-required background. Core/Extension scope is independent of Basic/Advanced depth.
 
 ## Journey standard
+
+For a developed journey, retain the short route table as the overview and canonical concept references. Then give each step a matching heading, a Basic paragraph, an optional Advanced paragraph and a short handoff identifying the owner, information representation and important failure case. Finish with a practical observation (when useful) and comprehension questions with answers. J03 is the model; do not require new infrastructure or visuals.
 
 - Specify the starting state, end state and educational outcome, not only a topic list.
 - Each step must have a meaningful causal event and canonical concept references. A step can introduce several concepts if they cooperate to produce one outcome.
@@ -83,13 +62,13 @@ Use direct source links, not references to deprecated project material. For conc
 
 ## Working process
 
-Review a small batch of concepts and their journey steps at a time. First use the [curriculum audit](curriculum-audit.md) to resolve boundary questions. Develop and source-check the relevant lessons; then test the pilot by asking readers to trace an actual page load and diagnose a failure. Only once the format is useful, reuse it across other journeys.
+Review a small batch of concepts and their journey steps at a time. First use the [curriculum audit](curriculum-audit.md) to resolve boundary questions. Develop and source-check the relevant lessons; then test the pilot by asking readers to trace an actual page load and diagnose a failure. Review the J03 pilot with the project owner before expanding other journeys. Reuse its simple format rather than introducing new schemas.
 
 Keep Markdown as the source of truth in this directory. Regenerate the standalone reading preview with `node scripts/knowledge.js`; run `node scripts/knowledge.js --check` and `node --test`. Work directly on main, verify the remote result, do not open PRs, and keep the preview independent of any previous application. No ChatGPT Site.
 
 ## Open decisions for later
 
 - Whether first-time users start with one recommended route or choose a question immediately.
-- Whether to add optional hands-on labs (browser DevTools, a local static site, Git, an API or a tokenization experiment) after the pilot.
+- Whether to add further optional hands-on labs (a local static site, Git, an API or a tokenization experiment) after reviewing the J03 DevTools walkthrough.
 - Whether one recurring fictional business example is sufficient or separate examples better reflect each journey.
 - How much non-web, infrastructure and non-LLM material merits a distinct future journey rather than an extension concept.

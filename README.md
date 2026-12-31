@@ -5,7 +5,7 @@
 The interactive AI-chat prototype is parked while we organize the knowledge and learning journeys first. The wider aim is to explain technology end to end to curious readers and people building products with AI.
 
 - [Knowledge base overview and concept catalog](docs/knowledge/README.md)
-- [Learning journeys](docs/knowledge/journeys.md)
+- [Learning journeys](docs/knowledge/journeys.md) — J03 is the first complete pilot, with a Basic/Advanced walkthrough and 31 developed concept entries
 - [Architecture choices](docs/knowledge/architecture-choices.md)
 - [Plain reading preview on GitHub Pages](https://gorfreee.github.io/ai-explained/docs/knowledge/)
 - [Editorial standards and working direction](docs/knowledge/working-guide.md)

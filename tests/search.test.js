@@ -9,6 +9,7 @@ const fixture = [
   { id: 'WEB-15', kind: 'concept', title: 'JavaScript and browser execution', context: 'Web', fields: [field('id','WEB-15'), field('title','JavaScript and browser execution'), field('basic','JavaScript responds to user events.'), field('advanced','The event loop schedules asynchronous promises.') ] },
   { id: 'WEB-03', kind: 'concept', title: 'Web resources: HTML, CSS and JavaScript', context: 'Web', fields: [field('id','WEB-03'), field('title','Web resources: HTML, CSS and JavaScript'), field('basic','A browser parses HTML and executes JavaScript.') ] },
   { id: 'J03-step-7', kind: 'journey', title: 'J03 · Step 7', context: 'Open a website', fields: [field('title','J03 · Step 7'), field('body','A JavaScript engine runs scripts.'), field('related','JavaScript and browser execution WEB-15') ] },
+  { id: 'J03-detail-2', kind: 'journey', title: 'Step 2', context: 'J03', fields: [field('title','Step 2'),field('advanced','Optical network terminal')] },
   { id: 'SW-10', kind: 'concept', title: 'Programming languages', context: 'Software', fields: [field('id','SW-10'), field('title','Programming languages'), field('basic','Python, Java, C++ and C# are languages.') ] },
   { id: 'NET-06', kind: 'concept', title: 'Network devices', context: 'Networks', fields: [field('id','NET-06'), field('title','Network devices'), field('basic','Wi-Fi connects devices over radio.') ] },
   { id: 'doc-guide-block-1', kind: 'reference', title: 'Verification', context: 'Guide', fields: [field('body','Observe a café network and inspect HTTP/2 headers.') ] },
@@ -42,6 +43,8 @@ test('typing errors fall back to bounded edit distance and can reveal an Advance
   assert.equal(result.id, 'WEB-15'); assert(result.advanced);
   assert(result.excerpt.includes('asynchronous promises'));
   assert.equal(search('javascript')[0].advanced, false);
+  assert.equal(search('optical network terminal')[0].id, 'J03-detail-2');
+  assert(search('optical network terminal')[0].advanced);
   assert.equal(search('   ').length, 0);
 });
 test('excerpt snippets include the match and preserve technical terms', () => {
@@ -56,8 +59,8 @@ for (const file of fs.readdirSync(path.join(base, 'topics'))) {
   const md = fs.readFileSync(path.join(base, 'topics', file), 'utf8');
   const topic = md.split('\n')[0].slice(2);
   for (const line of md.split('\n').filter(l => /^\| [A-Z]+-\d{2} \|/.test(l))) {
-    const [id, title, basic, advanced, prereqs, scope, related] = line.slice(1,-1).split('|').map(v => v.trim());
-    names.set(id, title); concepts.push({id, kind:'concept', title, context:topic, fields:[field('id',id),field('title',title),field('basic',basic),field('advanced',advanced),field('related',prereqs + ' ' + related),field('context',topic),field('context',scope)]});
+    const [id, title, basic, advanced, prereqs, scope, related, check, sources] = line.slice(1,-1).split('|').map(v => v.trim());
+    names.set(id, title); concepts.push({id, kind:'concept', title, context:topic, fields:[field('id',id),field('title',title),field('basic',basic),field('advanced',advanced),field('body',check === '—' ? '' : check),field('body',sources === '—' ? '' : sources),field('related',prereqs + ' ' + related),field('context',topic),field('context',scope)]});
   }
 }
 for (const concept of concepts) {

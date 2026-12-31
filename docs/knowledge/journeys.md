@@ -1,6 +1,6 @@
 # Learning journeys
 
-A journey is a question, a starting state, an ordered sequence through existing concepts, and a useful destination. It is an outline for a future lesson, not a second copy of the knowledge base. Both depths follow the same causal path: Basic explains responsibilities and handoffs, while Advanced reveals mechanisms and alternatives. Extension concepts are optional where a reader needs additional detail. The steps describe one plausible path; real operations can overlap, be cached, or vary by implementation.
+A journey is a question, a starting state, an ordered sequence through existing concepts, and a useful destination. Most journeys are outlines; J03 is the first developed lesson. Journeys connect canonical concepts rather than replace them. Both depths follow the same causal path: Basic explains responsibilities and handoffs, while Advanced reveals mechanisms and alternatives. Extension concepts are optional where a reader needs additional detail. The steps describe one plausible path; real operations can overlap, be cached, or vary by implementation.
 
 ## Suggested starting routes
 
@@ -48,24 +48,133 @@ These routes are choices, not a mandatory linear course.
 
 ## J03 · What happens when I open a website?
 
-**Start:** a connected device; enter a URL in a browser such as Chrome, Firefox or Safari. **End:** the page is visible and responds to interaction. The complementary J04 explains how the code and files reached the server in the first place.
+**Developed pilot · Start:** a laptop or phone is already connected to the internet and the user opens a web address in a browser. **End:** the page is visible and responds to input. You should be able to trace the information from the address bar to the remote service and back to the screen, and identify which component is responsible when something fails.
+
+Follow AI Explained's own [knowledge base](https://gorfreee.github.io/ai-explained/docs/knowledge/) as the running example. It is a public static site: GitHub Pages serves the published content, and the reader and search run locally in the browser. The path below describes a representative fresh HTTPS visit over a home Wi-Fi/fiber connection, not a measured trace of GitHub's infrastructure. Other connections, caches, redirects and hosting architectures change individual steps. J04 explains how the files reached the host in the first place; J05 explains the alternative with user accounts and a backend.
+
+### Route at a glance
 
 | Step | What happens | Concepts |
 | --- | --- | --- |
-| 1 | The browser application parses the URL, checks cached resources and connections, and resolves the hostname through DNS when needed. | WEB-12, WEB-01, WEB-11, INT-05 |
-| 2 | Local networking, a gateway and the access link to an ISP carry DNS and application traffic. Internet routers forward IP packets between networks; interconnection policies shape possible paths. | NET-02, NET-05, NET-06, INT-08, INT-02, INT-09, INT-03 |
-| 3 | Establish or reuse a transport connection; a new HTTPS connection negotiates protected communication. | INT-04, INT-06, INT-07, INT-10 |
-| 4 | The browser sends an HTTP request with a method, URL target and headers. An edge cache, proxy or origin receives it; a web server serves a published file or runs application logic to produce a response. | WEB-02, BUILD-13, BUILD-04, BUILD-06, DATA-09 |
-| 5 | The browser receives the HTTP status, headers and body. For an HTML document it parses the markup into a DOM tree and discovers linked styles, scripts, images and other resources; it may request them separately via HTTP. | WEB-02, WEB-03, WEB-13 |
-| 6 | The browser parses CSS and calculates styles such as fonts and responsive layout, subject to the cascade. | WEB-14, WEB-08 |
-| 7 | A JavaScript engine executes the page's scripts when scheduled. They may change DOM nodes, create interface state, register event handlers or request API data. Script execution and resource parsing may interleave. | WEB-15, WEB-04, WEB-06 |
-| 8 | The browser engine lays out the document, paints and composes a frame. The device display turns pixel values into visible light; further updates may produce new frames. | WEB-08, DEV-10 |
-| 9 | A click can trigger local state changes or cause code to call an API. Browser origins and isolation constrain what the page can access. | WEB-04, WEB-06, WEB-09 |
-| 10 | A returning visit may reuse cookies, local storage, cached resources and connections; shared saved state may still require a backend. | WEB-05, WEB-11, DATA-02 |
+| 1 | Interpret the URL, find a usable connection or resolve the hostname. | WEB-12, WEB-01, WEB-11, INT-05 |
+| 2 | Carry DNS and application traffic across a local link, ISP and internet networks. | NET-02, NET-05, NET-06, INT-08, INT-02, INT-09, INT-03 |
+| 3 | Establish or reuse a secure transport connection. | INT-04, INT-06, INT-07, INT-10 |
+| 4 | Request a resource using HTTP; the service selects a response. | WEB-02, BUILD-13, BUILD-04, BUILD-06, DATA-09 |
+| 5 | Receive HTML, parse the document and discover associated resources. | WEB-02, WEB-03, WEB-13 |
+| 6 | Apply CSS rules to the content and prepare layout. | WEB-14, WEB-08 |
+| 7 | Execute JavaScript in the browser when scheduled. | WEB-15, WEB-04, WEB-06 |
+| 8 | Produce a visual frame and display pixels. | WEB-08, DEV-10 |
+| 9 | Respond to input, either locally or by requesting a service. | WEB-04, WEB-06, WEB-09 |
+| 10 | Reuse resources and remember state on later visits where appropriate. | WEB-05, WEB-11, DATA-02 |
 
-DNS needs an actual network path; connection setup, resource requests, JavaScript execution and rendering may overlap, and not every visit requires a new lookup or handshake. A static response may contain the same HTML as a page generated at request time. Advanced: observe request/response boundaries and trace the page-loading and rendering pipeline.
+The order is a teaching sequence. Step 2 is how the DNS request in step 1 travels as well as how subsequent connection and HTTP traffic travel. Steps 5–8 can interleave and repeat; the browser can display content while resources are still arriving. The reader can follow Basic alone or reveal the additional mechanism at each step with Advanced.
 
-**Check:** what is the difference among a domain, web server, browser, HTML, CSS and JavaScript? Where are the files stored and where is code executed? Why might an API call fail while the page itself works?
+### Step 1 — URL and DNS: where should the browser connect?
+
+**Basic:** When you open `https://gorfreee.github.io/ai-explained/docs/knowledge/`, the browser recognizes the scheme `https`, the hostname `gorfreee.github.io` and the path `/ai-explained/docs/knowledge/`. The hostname identifies the service by name; the path identifies a resource within it. If the browser cannot reuse a suitable connection or cached information, it needs to find a network address for that host. It asks a DNS resolver to look up relevant records and receives one or more answers or an error. For this journey, assume it obtains a usable address. DNS has not yet fetched the HTML; it has helped the browser find where to send the request.
+
+**Advanced:** The browser's networking component can consult local DNS/connection caches; its resolver may reach a recursive service through the OS or a browser-configured mechanism such as DNS over HTTPS. On a cache miss the resolver can follow DNS delegations to authoritative servers. The scheme determines that HTTPS is required; the default port is 443. Relative URLs will later be resolved against the document's base URL. A fragment such as `#J03` is handled in the browser rather than sent as part of the HTTP target.
+
+**Handoff:** URL text → hostname lookup → address/connection candidate. Owner: browser and DNS resolver. A misspelled hostname or DNS outage can stop the visit before any request reaches the site. See WEB-01, INT-05, WEB-12, WEB-11.
+
+### Step 2 — Local connection and the internet: how do the bytes travel?
+
+**Basic:** The laptop is already connected to Wi-Fi and has network settings. To contact a remote DNS resolver or web server, the OS selects the wireless interface and sends data toward the home gateway. The adapter turns queued data into link frames and the radio uses an electromagnetic signal to carry encoded information to the access point. The gateway forwards the IP packets toward the ISP; in this example a fiber connection carries optical signals to the provider. Routers across interconnected networks forward the traffic toward its destination. On the way back, the same layers deliver the response, even if the exact route is different.
+
+**Advanced:** At each layer, bytes acquire the control information needed for delivery. The OS may select a route using a destination prefix; local-link addressing targets the next hop rather than the remote server's adapter. Network hardware and drivers use transmit/receive queues, with DMA on applicable devices, to move data between buffers and the interface. A home IPv4 gateway may rewrite addresses and ports with NAT; IPv6 can route without it. A fiber ONT terminates the optical access link; the provider aggregates traffic. Inter-network BGP exchanges prefix reachability, while each router consults its forwarding table, reduces the packet's TTL or hop limit and creates framing for the next link. Physical paths could include metro fiber, backbone cables or exchanges, but the hostname alone cannot tell us which route was used.
+
+**Handoff:** OS bytes → local frames → signals → recovered packets → next link. Owner: device, local router, ISP and other networks. Wi-Fi can work even while DNS or broadband access fails. See NET-02, NET-05, NET-06, INT-08, INT-02, INT-09, INT-03; J02 examines the physical local link in more detail.
+
+### Step 3 — Transport and TLS: how do the browser and service communicate safely?
+
+**Basic:** Knowing a network address is not enough. The browser needs a communication channel to the host's HTTPS endpoint. It may open a TCP connection and then establish TLS, or use QUIC for HTTP/3. TLS lets the browser verify the service's identity and protect the following HTTP messages from ordinary network observers. The service endpoint can then read those messages. If a suitable secure connection already exists, the browser can reuse it instead of repeating setup.
+
+**Advanced:** For HTTPS over TCP, the endpoints establish TCP connection state and negotiate TLS keys and identity checks; HTTP messages travel as protected records over the byte stream. HTTP/3 instead operates over QUIC, whose reliable streams and secure handshake run over UDP. TLS typically uses the service certificate and proof of key possession plus cryptographic key agreement. Protected data can be split across many segments or packets, each carried locally by frames. Ordering, acknowledgment, retransmission, flow control and congestion control are transport responsibilities, not features of HTML. A TLS-terminating edge can establish a separate upstream connection; we do not assume the provider's private architecture.
+
+**Handoff:** address and port → protected, usable transport channel. Owner: browser/OS transport and the remote endpoint. A wrong certificate or failed handshake can prevent an HTTPS page from loading. See INT-04, INT-06, INT-07, INT-10.
+
+### Step 4 — HTTP and hosting: what exactly does the browser ask for?
+
+**Basic:** The browser now asks the service for the document at `/ai-explained/docs/knowledge/` using HTTP. In a typical successful visit the server returns a status such as 200, headers and the HTML body. It may instead redirect, return an error or serve a previously cached representation. A static host serves published files; a different website could run backend code to produce HTML dynamically. The web server is responsible for making the resource available, but not for rendering it on your screen.
+
+**Advanced:** In HTTP terms the request has method GET, a target for this path, host/authority information and headers. HTTP/2 or HTTP/3 use framed headers rather than the familiar HTTP/1.1 text format, but the method and response semantics are shared. A hypothetical successful reply contains `Content-Type: text/html` and may include HTTP caching metadata. A reverse proxy or CDN can answer from a suitable cached copy, forward the request to an origin, or reject it; dynamic origins may query databases or other APIs. GitHub Pages is a static hosting service; the repo's `docs/knowledge/index.html` is the published reader entry point, not server-side code that executes for each visitor. The exact serving and cache path is not established by this example.
+
+**Handoff:** HTTP request → response headers and document bytes. Owner: hosting service, possibly a CDN/proxy and origin. A 404 may indicate a wrong path or missing deployment; a failed connection produces no ordinary HTTP response. See WEB-02, BUILD-13, BUILD-04, BUILD-06, DATA-09.
+
+### Step 5 — HTML and the DOM: how does the browser understand a document?
+
+**Basic:** The browser receives HTML, a text-based markup language, not a screenshot. It interprets elements such as headings, links and buttons and builds a tree of document objects called the DOM. An HTML file can refer to additional files. In this knowledge base the document contains topic sections, concept cards, and references to its stylesheet and scripts. The browser obtains those resources separately unless it can reuse them. The DOM is a live representation of the page, so the browser can start working with content before all the downloads finish.
+
+**Advanced:** Incoming response bytes may be decompressed and decoded into characters. The HTML parser tokenizes markup and builds the DOM; for external resources, it resolves relative URLs against the document's base URL. For this project, `reader.css`, `reader.js`, `search.js` and `favicon.svg` are relative resources, with version query strings for the reader assets. Resource requests can start as soon as the browser discovers them; fetching can overlap with parsing, and scripts can affect the parsing schedule. `View Source` shows the original document markup, while the Elements inspector exposes the live DOM, which scripts may change.
+
+**Handoff:** response bytes → decoded HTML → DOM and resource references. Owner: browser's parser and resource loader. An image or script may fail independently of the HTML. See WEB-02, WEB-03, WEB-13.
+
+### Step 6 — CSS: how do the same words become a usable layout?
+
+**Basic:** Stylesheets tell the browser how document elements should look and be arranged. The knowledge base uses `reader.css` to make headings, concept cards, navigation and reading layouts fit both large and narrow screens. The HTML supplies the content; CSS controls the visual presentation. With no stylesheet, much of the document could still exist and be readable, but it would look and behave differently.
+
+**Advanced:** The browser parses selectors and declarations, combines them using cascade rules and computes the resulting styles for elements. Media queries can change applicable rules depending on viewport conditions. The rendering engine uses those styles and document structures to calculate layout geometry. The rules are not pixels themselves: the browser performs layout and painting. Depending on which resources and styles change, this work can repeat; it does not depend on every JavaScript file having finished execution first.
+
+**Handoff:** CSS rules and DOM → computed styles and layout inputs. Owner: browser's style/rendering engine. A missing stylesheet can produce a readable but visually broken page. See WEB-14, WEB-08.
+
+### Step 7 — JavaScript: where does the interactive program run?
+
+**Basic:** The browser loads this site's JavaScript files and runs them on your computer. The reader script handles navigation, depth selection and the visible section. The search script indexes the already-delivered content and finds matching concepts and passages. It does not need to ask GitHub for a search result. This illustrates how a site can be hosted remotely yet perform useful computation locally, without its own application server or database.
+
+**Advanced:** Both scripts use `defer`, so the browser can fetch them while parsing the HTML and execute them after the parsing work finishes, in document order. The JavaScript engine evaluates the code and the browser provides APIs for selecting DOM nodes, registering event listeners and reading or changing the location fragment. The search index is created lazily in browser memory when needed. The event loop schedules interaction and rendering; asynchronous tasks may finish later. On a different site, JavaScript could use Fetch to request data from an API, but the search in this specific reader operates on content already in the document.
+
+**Handoff:** JavaScript bytes → execution and event handlers in the browser → updated application state or DOM. Owner: browser's JavaScript engine and web APIs. A syntax error or script download failure can break interactivity even though the document loaded. See WEB-15, WEB-04, WEB-06.
+
+### Step 8 — Rendering and the display: how do instructions become visible light?
+
+**Basic:** The browser calculates where document elements belong, draws their text, backgrounds and images, and combines them into a screen frame. The device's graphics and display electronics present that image; its physical pixels produce or modulate light. Your eyes finally see the page. A changed search result or a resized window can cause a new frame without requesting a new HTML document.
+
+**Advanced:** The browser's rendering pipeline can involve style calculation, layout, paint records, rasterization, tile or layer composition, and coordination with the operating system compositor and graphics hardware. Implementation details and whether specific work runs on the CPU or GPU vary. The display engine reads frame pixel data for presentation with the required timing. The page may be painted incrementally and different parts of the pipeline may be skipped when a change does not require them. Long-running page code can delay updates even if all networking has finished.
+
+**Handoff:** DOM and styles → geometry/drawing → frame pixel data → visible light. Owner: browser renderer, graphics and display subsystem. A fast download does not guarantee smooth rendering. See WEB-08, DEV-10.
+
+### Step 9 — Interaction: what happens when you search or click?
+
+**Basic:** Type `DNS` into the search bar. The browser delivers input events to the page; the search script compares the query with the local index and changes the visible results. Choosing a result changes the reader's visible content. There is no search API request in this example. In a booking website, however, clicking an availability button might send an API request and wait for a server's response before updating the displayed times.
+
+**Advanced:** The browser creates and dispatches input or click events. Event handlers read the query from the input, use an in-memory index and update the DOM; result navigation changes the URL fragment. A fragment navigation does not by itself need to request a new document. For a server-dependent feature, `fetch()` can issue an HTTP request, then the code can inspect the status, decode JSON and update state when the promise settles. The same-origin policy limits certain cross-origin access; CORS can permit browser reads, but the server still needs appropriate authorization. An interface can show a pending or failed state while an API request is unresolved.
+
+**Handoff:** user interaction → browser event → local state or network/API result → updated page. Owner: frontend and, when needed, backend. A feature can fail while the rest of the site still works. See WEB-04, WEB-06, WEB-09.
+
+### Step 10 — Repeat visits: what is remembered and what has to be loaded again?
+
+**Basic:** Reopen the site. The browser may already have the HTML, CSS or scripts cached, or may reuse its network connection. It may revalidate the cached files with the host. This reader also remembers its selected explanation depth in session storage when available. That preference is local to the browser session; it is not a user account stored on a server. A different application could use cookies for a login and keep shared bookings in a server-side database instead.
+
+**Advanced:** Distinguish the browser's HTTP cache, DNS cache, connection state, DOM/JavaScript memory and web storage. Cache freshness can avoid transfers; conditional requests can receive a 304 and reuse content. `reader.js` stores the depth preference using `sessionStorage` when browser policy permits; reloading the document rebuilds the search script's in-memory index on demand. A site with accounts may send eligible cookies on requests and resolve a session on the backend, where authoritative records remain independent of the browser. A new deployment is subject to caching policies; the reader's versioned script and stylesheet URLs distinguish changed assets when the new HTML is fetched.
+
+**Handoff:** previously stored resources or preferences → cached/revalidated content and restored local state. Owner: browser, any shared cache, and optional application data service. Clearing local state need not delete remote account data. See WEB-05, WEB-11, DATA-02.
+
+### Try it with the real site
+
+These observations use browser tools rather than a simulated interface. The expected observations follow from the project's published static files; exact timings, connection protocol, response statuses and cache behavior depend on your network/browser and are not claimed to be a recorded production trace.
+
+1. Open a desktop browser's developer tools (Ctrl+Shift+I on Windows/Linux or Command+Option+I on Mac). Select **Network**, then open or reload the [knowledge base](https://gorfreee.github.io/ai-explained/docs/knowledge/).
+2. Select the main document request. Inspect its Request URL, method, status, response headers, body and Timing; some connection phases may be absent or reused. The response is HTML, not a displayed image.
+3. Find the stylesheet and the two scripts (`reader.css`, `reader.js`, `search.js`). Inspect the resource types and the initiator. Their query strings may identify versions. The request protocol column, if enabled, shows the negotiated HTTP version for observed requests.
+4. Open **Elements** and locate a heading or search element; compare it with the main document's source. Narrow the browser window and observe how the same content is reflowed using CSS.
+5. Clear the Network log, type `DNS` in the search bar and open a result. The search and fragment navigation themselves require no search endpoint or document reload. Inspect any unrelated requests separately rather than assume the log must always be empty.
+6. Reload with and without **Disable cache** selected in DevTools. Compare transferred sizes and statuses, noting that this controls the browser HTTP cache for the open DevTools session, not every DNS cache, connection or CDN. Re-enable caching afterwards.
+
+See the [Chrome DevTools Network reference](https://developer.chrome.com/docs/devtools/network/reference) for exact controls; other browsers have equivalent tools. The project's [source repository](https://github.com/gorfreee/ai-explained/tree/main/docs/knowledge) contains the actual files used in the example.
+
+### Understanding check
+
+| Suppose… | What would you expect, and why? |
+| --- | --- |
+| The home Wi-Fi is connected but the name does not resolve. | Local wireless delivery may be working; DNS resolution or upstream access could be failing. A DNS failure is not an HTTP 404. |
+| The document returns 200 but the CSS returns 404. | The document can still be parsed and displayed; styles may be missing. Each resource's request has its own outcome. |
+| JavaScript fails but the HTML still loads. | Content can remain available while search and navigation enhancements stop working. The reader includes a no-JavaScript reading path. |
+| Search produces results without new Network requests. | The JavaScript code operates on browser memory and the existing document; useful interaction does not require a separate backend. |
+| A repeat visit is quicker and reports some cached resources. | The browser may reuse bytes or connections, reducing work. This does not make the original DNS, TLS or HTTP mechanisms unnecessary. |
+| A booking site needs the same private reservations on two devices. | Browser-local data is insufficient; an authorized service backed by shared persistent storage is needed. |
+
+By the end, you should be able to explain the difference between the browser, domain, DNS, HTTP, TLS, web server, HTML, CSS, JavaScript and display; identify where each one acts; and separate network failure, missing files, client-side errors and API failures. The canonical concept cards linked throughout contain individual checks and authoritative references; they remain reusable across other journeys.
+
 
 ## J04 · How do I create and publish a simple business website?
 

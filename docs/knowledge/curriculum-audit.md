@@ -86,4 +86,4 @@ The following are legitimate later expansion candidates, not current curriculum 
 | Broader model training and modalities | When a route needs deeper training, speech, image or other modality-specific generation. |
 | Practical labs and richer visuals | After a verified pilot establishes the right teaching depth; exercises should demonstrate specific observable mechanisms. |
 
-The next deliverable is the J03 pilot, including full lessons for its main concept path, authoritative verification, and comprehension checks. Do not expand all 116 concepts into long lessons yet. See the [editorial standards](working-guide.md) for the pilot's quality gate.
+The J03 pilot has now been developed with full explanations for its 31 referenced concepts, direct sources, end-to-end handoffs, DevTools observations and comprehension checks. The audit remains an outline-level baseline for the rest of the curriculum. Review the pilot before expanding other journeys; see the [editorial standards](working-guide.md).

@@ -6,6 +6,8 @@ This is the documentation-first curriculum of AI Explained. The aim is to help a
 
 ## How to explore
 
+Start with J03, the first complete pilot: follow a real website load from URL to visible page, see each step at Basic or Advanced depth, and try the DevTools walkthrough. Its 31 supporting concepts have expanded explanations, short checks and sources. The other 85 concepts and seven journeys remain outlines for now.
+
 Use the search bar in the reading preview (Ctrl/Command+K or /) to look across concept names, IDs, Basic and Advanced explanations, journey steps and supporting documents. Results link to the matching passage; filter by content type to narrow broad searches.
 
 - **[Concept catalog](topics/01-devices.md)** — ten connected domains, each with short explanations at two depths.
@@ -47,4 +49,4 @@ Each concept has a stable ID (e.g. DEV-02). Prerequisites are directional depend
 - **Own:** who controls that component or data, and who is responsible if it fails?
 - **Verify:** what evidence tells us that something worked, or how could it fail?
 
-These five questions guide both depth levels. The catalog is a reviewed curriculum outline (116 concepts across ten domains), not a collection of finished or fully source-verified lessons. The next phase is expanding a pilot journey against the editorial standard.
+These five questions guide both depth levels. The catalog has 116 concepts across ten domains. The J03 pilot is developed and source-reviewed; the rest of the catalog is an outline. Check and Sources fields distinguish the developed entries without a separate status system.

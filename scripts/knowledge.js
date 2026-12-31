@@ -17,6 +17,7 @@ const conceptIds = new Set();
 const conceptNames = new Map();
 const prereqs = new Map();
 const related = new Map();
+const developed = new Set();
 const parseRefs = cell => cell === '—' ? [] : cell.split(',').map(s => s.trim());
 
 function rows(source) {
@@ -26,10 +27,16 @@ function rows(source) {
 for (const name of topicPaths) {
   for (const row of rows(docs.get(name))) {
     if (!idPattern.test(row[0])) continue;
-    assert.equal(row.length, 7, name + ': malformed concept row');
+    assert.equal(row.length, 9, name + ': malformed concept row');
     assert(['Core', 'Extension'].includes(row[5]), row[0] + ': invalid scope');
     assert(!conceptIds.has(row[0]), 'Duplicate ID: ' + row[0]);
     assert(row.slice(1).every(Boolean), 'Incomplete concept: ' + row[0]);
+    const [check, sources] = row.slice(7);
+    assert.equal(check === '—', sources === '—', row[0] + ': check and sources must be completed together');
+    if (check !== '—') {
+      assert(/\[[^\]]+\]\(https:\/\/[^)]+\)/.test(sources), row[0] + ': developed concept needs a source link');
+      developed.add(row[0]);
+    }
     conceptIds.add(row[0]);
     conceptNames.set(row[0], row[1]);
     prereqs.set(row[0], parseRefs(row[4]));
@@ -72,6 +79,7 @@ const journeyRefs = new Set();
 for (const part of docs.get('journeys.md').split(/(?=^## J\d{2} · )/m).slice(1)) {
   const stepRows = rows(part).filter(row => /^\d+$/.test(row[0]));
   assert(stepRows.length > 0, 'Journey without steps: ' + part.split('\n')[0]);
+  const isPilot = part.startsWith('## J03 · ');
   stepRows.forEach((row, i) => {
     assert.equal(row.length, 3, 'Malformed journey step');
     assert.equal(Number(row[0]), i + 1, 'Nonsequential journey steps');
@@ -81,8 +89,13 @@ for (const part of docs.get('journeys.md').split(/(?=^## J\d{2} · )/m).slice(1)
     for (const id of refs) {
       assert(conceptIds.has(id), 'Unknown journey concept ' + id);
       journeyRefs.add(id);
+      if (isPilot) assert(developed.has(id), 'J03 references undeveloped concept ' + id);
     }
   });
+  if (isPilot) {
+    const detail = [...part.matchAll(/^### Step (\d+) — /gm)].map(m => Number(m[1]));
+    assert.deepEqual(detail, stepRows.map(row => Number(row[0])), 'J03 must have a lesson for each step');
+  }
 }
 for (const id of conceptIds) assert(journeyRefs.has(id), 'No journey includes ' + id);
 
@@ -118,11 +131,12 @@ function conceptRefs(value) {
   }).join(' · ');
 }
 function conceptCard(row, name) {
-  const [id, title, basic, advanced, deps, scope, links] = row;
+  const [id, title, basic, advanced, deps, scope, links, check, sources] = row;
   return '<article class="concept" id="' + id + '"><div class="concept-head"><h3>' + inline(title, name) +
     '</h3><span class="concept-code">' + esc(scope) + '</span><a class="concept-code" href="#' + id + '" aria-label="Link to ' + esc(title) + '">' + id + '</a></div>' +
     '<p><span class="level-label">Basic</span>' + inline(basic, name) + '</p>' +
     '<p class="advanced"><span class="level-label">Advanced</span>' + inline(advanced, name) + '</p>' +
+    (check === '—' ? '' : '<p class="concept-check"><strong>Check:</strong> ' + inline(check, name) + '</p><p class="concept-sources"><strong>Sources:</strong> ' + inline(sources, name) + '</p>') +
     (deps === '—' ? '' : '<p class="prerequisites"><strong>Prerequisites:</strong> ' + conceptRefs(deps) + '</p>') +
     (links === '—' ? '' : '<p class="related"><strong>Related:</strong> ' + conceptRefs(links) + '</p>') + '</article>';
 }
@@ -170,7 +184,8 @@ function render(name, source, group, id = anchor(name)) {
       const para = [];
       while (i < lines.length && lines[i].trim() && !/^(?:#|\||- |\d+\. )/.test(lines[i])) para.push(lines[i++]);
       if (!para.length) para.push(lines[i++]);
-      out.push('<p' + searchable(blockId(), 'paragraph') + '>' + inline(para.join(' '), name) + '</p>');
+      const advanced = /^\*\*Advanced:\*\*/.test(para[0]) && group === 'journeys';
+      out.push('<p' + (advanced ? ' class="advanced"' : '') + searchable(blockId(), 'paragraph') + '>' + inline(para.join(' '), name) + '</p>');
     }
   }
   return '<section class="panel" id="' + id + '" data-group="' + group + '">' + out.join('\n') + '</section>';
@@ -231,4 +246,4 @@ const html = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta
 const output = path.join(base, 'index.html');
 if (process.argv.includes('--check')) assert.equal(fs.readFileSync(output, 'utf8'), html, 'Preview is stale; run node scripts/knowledge.js');
 else fs.writeFileSync(output, html);
-console.log('Knowledge base: ' + conceptIds.size + ' structurally validated concepts, ' + journeyIds.length + ' journeys; ' + (process.argv.includes('--check') ? 'preview current' : 'preview generated') + '.');
+console.log('Knowledge base: ' + conceptIds.size + ' structurally validated concepts (' + developed.size + ' developed), ' + journeyIds.length + ' journeys; ' + (process.argv.includes('--check') ? 'preview current' : 'preview generated') + '.');

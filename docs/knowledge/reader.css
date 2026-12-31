@@ -60,6 +60,7 @@ li { margin: .35rem 0 }
 .concept-code { font-size: .78rem; font-family: ui-monospace, monospace; color: var(--muted); text-decoration: none }
 .concept p { margin: .65rem 0 0 }
 .concept .level-label { font-size: .75rem; text-transform: uppercase; color: var(--muted); font-weight: 650; letter-spacing: .045em; display: block; margin-bottom: .15rem }
+.concept .concept-sources { font-size: .85rem; overflow-wrap: anywhere }
 .concept .related { font-size: .85rem; color: var(--muted) }
 .concept .prerequisites { border-top: 1px solid var(--line); margin-top: .85rem; padding-top: .65rem; font-size: .85rem; color: var(--muted) }
 .js[data-depth=basic] .advanced { display: none }

@@ -57,7 +57,7 @@
       }));
       picker.value = '#' + panel.id;
     }
-    depth.hidden = group !== 'concepts';
+    depth.hidden = group !== 'concepts' && !panel.querySelector('.advanced');
     document.title = panel.querySelector('h2').textContent + ' — AI Explained';
     if (searchFocus === target?.id || (!first && previouslyFocused && previouslyFocused !== panel)) {
       const destination = searchFocus === target?.id ? (target === panel ? panel.querySelector('h2') : target) : target?.closest('.concept') || panel.querySelector('h2');

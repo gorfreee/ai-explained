@@ -46,3 +46,26 @@ test('expanded catalog metadata and audit are represented independently of older
   assert(html.includes('rel="icon" href="favicon.svg"'));
   assert(fs.existsSync(path.join(base, 'favicon.svg')));
 });
+
+test('developed J03 pilot has one two-depth lesson per step and reviewed concept fields', () => {
+  const base = path.join(root, 'docs/knowledge');
+  const md = fs.readFileSync(path.join(base, 'journeys.md'), 'utf8');
+  const pilot = md.split(/^## J03 · /m)[1].split(/^## J04 · /m)[0];
+  const steps = pilot.split(/(?=^### Step \d+ — )/m).slice(1);
+  assert.equal(steps.length, 10);
+  for (const [i, step] of steps.entries()) {
+    assert(step.startsWith('### Step ' + (i + 1) + ' — '));
+    for (const label of ['Basic', 'Advanced', 'Handoff']) assert(step.includes('**' + label + ':**'), step.slice(0, 40) + ' missing ' + label);
+  }
+  const referenced = new Set(pilot.split('\n').filter(l => /^\| \d+ \|/.test(l)).flatMap(l => l.split('|')[3].trim().split(', ')));
+  const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8');
+  for (const id of referenced) {
+    const card = html.match(new RegExp('<article class="concept" id="' + id + '">.*?</article>', 's'))?.[0];
+    assert(card?.includes('class="concept-check"'), 'missing check: ' + id);
+    assert.match(card, /class="concept-sources"><strong>Sources:<\/strong> .*?<a href="https:\/\//);
+  }
+  const panel = html.match(/<section class="panel" id="J03"[^>]*>.*?<\/section>/s)[0];
+  assert.equal((panel.match(/<p class="advanced"[^>]*data-search-block="paragraph"/g) || []).length, steps.length);
+  assert(panel.includes('Try it with the real site'));
+  assert(panel.includes('Understanding check'));
+});
