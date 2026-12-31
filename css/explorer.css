@@ -279,3 +279,11 @@ details[open] svg,summary:hover,#zoom-back,#tree a[aria-current],#tree a:hover{c
 .active .bit-row b,.active .wrapper,.active .lab-graph .selected,.active .fill-cell{animation:appear .38s ease both;animation-delay:calc(.05s * var(--i,0))}
 .step:not(.active) .lab-graph .beam{animation:none}
 @media(max-width:800px){.lab-graph text{font-size:21px}.wrapper{padding:.52rem}}
+
+/* Keep the documentation entry visible without changing the journey controls. */
+.brand-group{display:flex;align-items:center;gap:clamp(.65rem,1.3vw,1.1rem);min-width:0;justify-self:start}
+.brand-group .brand{flex:none}
+.knowledge-link{display:inline-flex;align-items:center;min-height:36px;padding:.3rem .65rem;border:1px solid #53633a;border-radius:.5rem;color:var(--lime);font-size:.84rem;font-weight:700;white-space:nowrap;line-height:1.2}
+.knowledge-link:hover{background:#cdff4912;border-color:var(--lime)}
+@media(max-width:1000px){.brand-group{gap:.65rem}.knowledge-link{padding-inline:.5rem;font-size:.78rem}}
+@media(max-width:360px){.brand-group .brand-label{display:none}.brand-group{gap:.5rem}.knowledge-link{min-height:34px}}

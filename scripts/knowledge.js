@@ -1,9 +1,10 @@
 // Build a standalone, dependency-free reading copy of the knowledge Markdown.
 // Deliberately supports only the Markdown subset used in this curriculum.
-// The legacy site is unaffected. Run from any working directory.
+// Markdown remains authoritative. Run from any working directory.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 
 const root = path.resolve(__dirname, '..');
 const base = path.join(root, 'docs', 'knowledge');
@@ -13,6 +14,7 @@ const paths = ['README.md', ...topicPaths, 'journeys.md', 'architecture-choices.
 const docs = new Map(paths.map(name => [name, fs.readFileSync(path.join(base, name), 'utf8')]));
 const idPattern = /^[A-Z]+-\d{2}$/;
 const conceptIds = new Set();
+const conceptNames = new Map();
 const prereqs = new Map();
 
 function rows(source) {
@@ -26,6 +28,7 @@ for (const name of topicPaths) {
     assert(!conceptIds.has(row[0]), 'Duplicate ID: ' + row[0]);
     assert(row.slice(1).every(Boolean), 'Incomplete concept: ' + row[0]);
     conceptIds.add(row[0]);
+    conceptNames.set(row[0], row[1]);
     prereqs.set(row[0], row[4] === '—' ? [] : row[4].split(',').map(s => s.trim()));
   }
 }
@@ -76,7 +79,23 @@ function inline(s, name, ids = true) {
   }
   return result + esc(s.slice(offset));
 }
-function render(name, source) {
+function conceptRefs(value) {
+  return value.split(',').map(part => {
+    const id = part.trim();
+    return conceptNames.has(id)
+      ? '<a href="#' + id + '" title="' + id + '">' + esc(conceptNames.get(id)) + '</a>'
+      : esc(id);
+  }).join(' · ');
+}
+function conceptCard(row, name) {
+  const [id, title, basic, advanced, deps] = row;
+  return '<article class="concept" id="' + id + '"><div class="concept-head"><h3>' + inline(title, name) +
+    '</h3><a class="concept-code" href="#' + id + '" aria-label="Link to ' + esc(title) + '">' + id + '</a></div>' +
+    '<p><span class="level-label">Basic</span>' + inline(basic, name) + '</p>' +
+    '<p class="advanced"><span class="level-label">Advanced</span>' + inline(advanced, name) + '</p>' +
+    (deps === '—' ? '' : '<p class="prerequisites"><strong>Prerequisites:</strong> ' + conceptRefs(deps) + '</p>') + '</article>';
+}
+function render(name, source, group, id = anchor(name)) {
   const lines = source.trim().split('\n');
   const out = [];
   for (let i = 0; i < lines.length;) {
@@ -88,17 +107,21 @@ function render(name, source) {
       const cells = rows(table.join('\n'));
       const header = cells.shift();
       cells.shift(); // Markdown divider row
-      out.push('<div class="table-wrap"><table><thead><tr>' + header.map(cell => '<th scope="col">' + inline(cell, name) + '</th>').join('') + '</tr></thead><tbody>');
-      for (const row of cells) {
-        const id = idPattern.test(row[0]) ? row[0] : '';
-        out.push('<tr' + (id ? ' id="' + id + '"' : '') + '>' + row.map((cell, j) => '<td>' + inline(cell, name, !(id && j === 0)) + '</td>').join('') + '</tr>');
+      if (header[0] === 'ID' && header[2] === 'Basic') {
+        out.push('<div class="concept-list">' + cells.map(row => conceptCard(row, name)).join('') + '</div>');
+      } else {
+        const steps = header[0] === 'Step' && header[2] === 'Concepts';
+        out.push('<div class="table-wrap"><table' + (steps ? ' class="journey-steps"' : '') + '><thead><tr>' +
+          header.map(cell => '<th scope="col">' + inline(cell, name) + '</th>').join('') + '</tr></thead><tbody>');
+        for (const row of cells) {
+          out.push('<tr>' + row.map((cell, j) => '<td>' + (steps && j === 2 ? conceptRefs(cell) : inline(cell, name)) + '</td>').join('') + '</tr>');
+        }
+        out.push('</tbody></table></div>');
       }
-      out.push('</tbody></table></div>');
     } else if (/^#{1,6} /.test(line)) {
       const m = /^(#+) (.*)$/.exec(line);
       const n = Math.min(6, m[1].length + 1);
-      const j = /^(J\d{2}) · /.exec(m[2]);
-      out.push('<h' + n + (j ? ' id="' + j[1] + '"' : '') + '>' + inline(m[2], name, false) + '</h' + n + '>');
+      out.push('<h' + n + '>' + inline(m[2], name, false) + '</h' + n + '>');
       i++;
     } else if (/^(?:- |\d+\. )/.test(line)) {
       const ordered = /^\d+\. /.test(line);
@@ -114,16 +137,51 @@ function render(name, source) {
       out.push('<p>' + inline(para.join(' '), name) + '</p>');
     }
   }
-  return '<section id="' + anchor(name) + '">' + out.join('\n') + '</section>';
+  return '<section class="panel" id="' + id + '" data-group="' + group + '">' + out.join('\n') + '</section>';
 }
-const toc = paths.map(name => '<li><a href="#' + anchor(name) + '">' +
-  esc(docs.get(name).split('\n')[0].replace(/^# /, '')) + '</a></li>').join('');
-const html = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI Explained — Knowledge base</title>' +
-  '<style>html{font-family:system-ui,sans-serif;line-height:1.55;color-scheme:light dark}body{max-width:76rem;margin:auto;padding:1.25rem}a{color:inherit;text-decoration:underline;text-underline-offset:.15em}section{margin:3rem 0}h1,h2,h3{line-height:1.2}nav ul{columns:2;padding-left:1.4rem}nav li{break-inside:avoid;margin:.25rem 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.94rem}td,th{border:1px solid GrayText;text-align:left;vertical-align:top;padding:.65rem}th{font-weight:700}td:first-child{white-space:nowrap}tr:target{outline:2px solid currentColor;outline-offset:-2px}p,li{max-width:85ch}@media(max-width:650px){nav ul{columns:1}body{padding:.75rem}table{min-width:40rem}}</style></head><body>' +
-  '<h1>AI Explained — Knowledge base</h1><p>Documentation review copy. <a href="https://github.com/gorfreee/ai-explained/tree/main/docs/knowledge">Markdown source on GitHub</a> · <a href="../../">Parked visual prototype</a></p>' +
-  '<nav aria-label="Contents"><h2>Contents</h2><ul>' + toc + '</ul></nav>' +
-  paths.map(name => render(name, docs.get(name))).join('\n') +
-  '</body></html>\n';
+const title = name => docs.get(name).split('\n')[0].replace(/^# /, '');
+const topics = topicPaths.map(name => ({ id: anchor(name), label: title(name) }));
+const journeyParts = docs.get('journeys.md').split(/(?=^## J\d{2} · )/m);
+const journeys = journeyParts.slice(1).map(source => {
+  const heading = source.split('\n')[0].replace(/^## /, '');
+  return { id: heading.slice(0, 3), label: heading, source: source.replace(/^## /, '# ') };
+});
+assert.deepEqual(journeys.map(j => j.id), journeyIds);
+const navItems = [
+  ['overview', 'Overview', anchor('README.md')],
+  ['concepts', 'Concepts', topics[0].id],
+  ['journeys', 'Journeys', anchor('journeys.md')],
+  ['architecture', 'Architecture', anchor('architecture-choices.md')],
+  ['guide', 'Working guide', anchor('working-guide.md')]
+];
+const nav = navItems.map(([group, label, id]) => '<a href="#' + id + '" data-group="' + group + '">' + label + '</a>').join('');
+function sidebar(group, label, items) {
+  return '<nav class="side-nav" data-group="' + group + '" aria-label="' + label + '"><h2>' + label +
+    '</h2><ul>' + items.map(item => '<li><a href="#' + item.id + '">' + esc(item.label) + '</a></li>').join('') + '</ul></nav>';
+}
+function version(file) {
+  return file + '?v=' + createHash('sha256').update(fs.readFileSync(path.join(base, file))).digest('hex').slice(0, 12);
+}
+const html = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+  '<title>AI Explained — Knowledge base</title><link rel="icon" href="../../favicon.svg"><link rel="stylesheet" href="' + version('reader.css') + '">' +
+  '<script defer src="' + version('reader.js') + '"></script></head><body>' +
+  '<a class="skip" href="#content">Skip to content</a><header class="header"><div class="header-inner"><div class="brand-row">' +
+  '<a class="brand" href="#doc-readme"><img src="../../favicon.svg" alt="" width="28" height="28">AI Explained · Knowledge base</a>' +
+  '<div class="header-links"><a href="../../">AI chat experience</a><a href="https://github.com/gorfreee/ai-explained/tree/main/docs/knowledge">GitHub</a></div></div>' +
+  '<nav class="main-nav" aria-label="Knowledge sections">' + nav + '</nav></div></header>' +
+  '<noscript><p class="noscript">JavaScript is disabled. All documents are shown below; use the section links to jump between them.</p></noscript>' +
+  '<div class="layout"><aside class="sidebar" id="sidebar">' + sidebar('concepts', 'Topics', topics) +
+  sidebar('journeys', 'Learning journeys', [{ id: anchor('journeys.md'), label: 'Journey overview' }, ...journeys]) +
+  '<div class="mobile-picker" hidden><label id="picker-label" for="section-picker">Section</label><select id="section-picker"></select></div></aside>' +
+  '<main id="content" tabindex="-1"><div class="depth" role="group" aria-label="Explanation depth" hidden><span>Explanation depth</span><div class="depth-buttons">' +
+  '<button type="button" data-depth="basic" aria-pressed="true">Basic</button><button type="button" data-depth="advanced" aria-pressed="false">Advanced</button></div></div>' +
+  render('README.md', docs.get('README.md'), 'overview') +
+  topicPaths.map(name => render(name, docs.get(name), 'concepts')).join('\n') +
+  render('journeys.md', journeyParts[0], 'journeys') +
+  journeys.map(j => render('journeys.md', j.source, 'journeys', j.id)).join('\n') +
+  render('architecture-choices.md', docs.get('architecture-choices.md'), 'architecture') +
+  render('working-guide.md', docs.get('working-guide.md'), 'guide') +
+  '</main></div></body></html>\n';
 
 const output = path.join(base, 'index.html');
 if (process.argv.includes('--check')) assert.equal(fs.readFileSync(output, 'utf8'), html, 'Preview is stale; run node scripts/knowledge.js');
